@@ -95,7 +95,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 .more{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.8;text-align:left}
 .more b{color:#7c3aed;margin-right:4px}
 .fig{margin:0 0 16px}
-.fig canvas{width:100%;height:auto;aspect-ratio:5/2;display:block;border-radius:6px;background:#fff;border:1px solid #e2e8f0}
+.fig canvas{width:100%;height:auto;aspect-ratio:5/2;display:block;border-radius:6px;background:#f7f1e4;border:1px solid #e2d9c5}
 .fig figcaption{font-size:12px;color:#64748b;text-align:center;margin-top:4px;font-style:italic}
 .dots{letter-spacing:6px;font-size:18px;color:#2563eb}
 @media (min-width:780px){
@@ -230,7 +230,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v6';
+const VER='v7';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -266,16 +266,20 @@ function sceneSVG(sc){
 }
 function drawScene(cv){
   const sc=SCN[+cv.dataset.i];if(!sc)return;
-  const W=1200,H=480,c=cv.getContext('2d',{willReadFrequently:true});
+  const W=1200,H=480,N=W*H,c=cv.getContext('2d',{willReadFrequently:true});
   c.clearRect(0,0,W,H);
   c.textAlign='center';c.textBaseline='middle';
   for(const [t,x,y,z] of sc.e){c.font=(z*2)+'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';c.fillText(t,x*12,y*4.8)}
-  const src=c.getImageData(0,0,W,H).data,N=W*H;
+  const src=c.getImageData(0,0,W,H).data;
   const A=new Float32Array(N),L=new Float32Array(N);
   for(let i=0;i<N;i++){const a=src[i*4+3]/255;A[i]=a;const lum=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;L[i]=lum*a+(1-a)}
-  const bl=new Float32Array(N);
-  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;bl[i]=(L[i]*4+L[i-1]*2+L[i+1]*2+L[i-W]*2+L[i+W]*2+L[i-W-1]+L[i-W+1]+L[i+W-1]+L[i+W+1])/16}
-  const ln=new Float32Array(N);
+  const box=(inp,r)=>{const t=new Float32Array(N),o=new Float32Array(N),k=1/(2*r+1);
+    for(let y=0;y<H;y++){let s=0;const row=y*W;for(let x=-r;x<=r;x++)s+=inp[row+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[row+x]=s*k;s+=inp[row+Math.min(W-1,x+r+1)]-inp[row+Math.max(0,x-r)]}}
+    for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){o[y*W+x]=s*k;s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}
+    return o};
+  const bl=box(L,1),Ab=box(box(A,7),7);
+  let seed=(+cv.dataset.i+1)*9301;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const ln=new Float32Array(N),hat=new Float32Array(N);
   for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
     const i=y*W+x;
     const ax=-A[i-W-1]-2*A[i-1]-A[i+W-1]+A[i-W+1]+2*A[i+1]+A[i+W+1];
@@ -283,23 +287,41 @@ function drawScene(cv){
     const outline=Math.min(1,Math.sqrt(ax*ax+ay*ay)*0.9);
     const lx=-bl[i-W-1]-2*bl[i-1]-bl[i+W-1]+bl[i-W+1]+2*bl[i+1]+bl[i+W+1];
     const ly=-bl[i-W-1]-2*bl[i-W]-bl[i-W+1]+bl[i+W-1]+2*bl[i+W]+bl[i+W+1];
-    const inner=A[i]>0.9?Math.max(0,Math.min(1,(Math.sqrt(lx*lx+ly*ly)-0.55)*1.6)):0;
-    ln[i]=Math.max(outline,inner*0.9);
+    const inner=A[i]>0.9?Math.max(0,Math.min(1,(Math.sqrt(lx*lx+ly*ly)-0.6)*1.6)):0;
+    ln[i]=Math.max(outline,inner*0.85);
+    if(A[i]>0.9){
+      const gx=Ab[i+1]-Ab[i-1],gy=Ab[i+W]-Ab[i-W],gm=Math.sqrt(gx*gx+gy*gy)+1e-6;
+      const dir=Math.max(0,Math.min(1,0.3+0.7*((-gx-gy)/(gm*1.414))));
+      const edge=Math.max(0,Math.min(1,(0.88-Ab[i])/0.38));
+      const dk=1-L[i];
+      const t=Math.max(0,Math.min(1,edge*dir*0.95+dk*0.75));
+      let h=0;
+      if(t>0.22&&((x+y)%7)<1.3)h=0.7;
+      if(t>0.5&&((x-y+3000)%7)<1.3)h=0.7;
+      if(t>0.8&&((x*3+y)%9)<1.2)h=0.7;
+      if(h===0&&t>0.08&&t<=0.22&&rnd()<0.035)h=0.85;
+      hat[i]=h;
+    }
   }
-  const out=c.createImageData(W,H),o=out.data;
+  const ink=new Float32Array(N);
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
     const i=y*W+x;
-    let m=ln[i];
-    const t=Math.max(ln[i-1],ln[i+1],ln[i-W],ln[i+W]);if(t*0.8>m)m=t*0.8;
-    const v=255-(255-28)*Math.min(1,m*1.15);
-    const k=i*4;o[k]=o[k+1]=o[k+2]=Math.max(20,v);o[k+3]=255;
+    let m=ln[i];const t=Math.max(ln[i-1],ln[i+1],ln[i-W],ln[i+W])*0.8;if(t>m)m=t;
+    ink[i]=Math.min(1,Math.max(m*1.15,hat[i]*(1-ln[i]*0.3)));
   }
-  for(let i=0;i<N;i++){const k=i*4;if(o[k+3]===0){o[k]=o[k+1]=o[k+2]=255;o[k+3]=255}}
+  const out=c.createImageData(W,H),o=out.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const sx=Math.min(W-1,Math.max(0,Math.round(x+1.7*Math.sin(y*0.05+x*0.013)))),sy=Math.min(H-1,Math.max(0,Math.round(y+1.7*Math.cos(x*0.045+y*0.011))));
+    const m=ink[sy*W+sx],k=(y*W+x)*4,g=(rnd()-.5)*5;
+    o[k]=247-(247-40)*m+g;o[k+1]=241-(241-36)*m+g;o[k+2]=228-(228-34)*m+g;o[k+3]=255;
+  }
   c.putImageData(out,0,0);
-  c.lineCap='round';c.lineJoin='round';c.strokeStyle='#222';
+  c.lineCap='round';c.lineJoin='round';c.strokeStyle='#2a2623';
   if(sc.g){
-    c.lineWidth=4;c.beginPath();c.moveTo(10,392);c.quadraticCurveTo(300,382,600,391);c.quadraticCurveTo(900,400,1190,390);c.stroke();
-    c.lineWidth=3;
+    c.lineWidth=3.5;c.beginPath();c.moveTo(10,392);c.quadraticCurveTo(300,383,600,391);c.quadraticCurveTo(900,399,1190,390);c.stroke();
+    c.lineWidth=1.6;
+    for(let i=0;i<46;i++){const gx=30+i*25+rnd()*10;c.beginPath();c.moveTo(gx,398+rnd()*3);c.lineTo(gx+8,406+rnd()*6);c.stroke()}
+    c.lineWidth=2.6;
     for(const gx of [90,260,430,700,880,1060]){c.beginPath();c.moveTo(gx,394);c.lineTo(gx-7,380);c.moveTo(gx+3,393);c.lineTo(gx+3,377);c.moveTo(gx+7,394);c.lineTo(gx+14,381);c.stroke()}
   }
 }
@@ -748,5 +770,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v6</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v7</div></body>
 </html>
