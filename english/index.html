@@ -230,13 +230,23 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
+let _voices=[];
+function loadVoices(){try{_voices=speechSynthesis.getVoices()||[]}catch(e){}}
+try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
 function speak(t){
   try{
-    const ss=window.speechSynthesis;ss.cancel();
+    const ss=window.speechSynthesis;
+    if(ss.speaking||ss.pending)ss.cancel();
     const parts=t.length>200?t.split(/(?<=[.!?”"])\s+/):[t];
-    const vs=ss.getVoices();
-    const v=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google US|Nicky|Aaron/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang));
-    parts.forEach(x=>{const u=new SpeechSynthesisUtterance(x);u.lang='en-US';u.rate=0.9;if(v)u.voice=v;ss.speak(u)});
+    loadVoices();
+    const vs=_voices;
+    const v=vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google US|Nicky|Aaron/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
+    const go=()=>{
+      try{ss.resume()}catch(e){}
+      parts.forEach(x=>{const u=new SpeechSynthesisUtterance(x);u.lang='en-US';u.rate=0.9;u.volume=1;if(v)u.voice=v;ss.speak(u)});
+      setTimeout(()=>{if(!ss.speaking&&!ss.pending)toast('音が出ない場合は、iPadの音量と消音(コントロールセンター)を確認してください')},1800);
+    };
+    ss.cancel?setTimeout(go,60):go();
   }catch(e){toast('この端末では音声が使えません')}
 }
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
@@ -278,7 +288,19 @@ function drawScene(cv){
   }
   c.strokeStyle='#444';c.lineWidth=3;c.strokeRect(3,3,W-6,H-6);
 }
-function drawScenes(){document.querySelectorAll('canvas.pc').forEach(drawScene)}
+function sceneFallback(cv){
+  const sc=SCN[+cv.dataset.i];if(!sc)return;
+  const d=document.createElement('div');d.className='pcfb';
+  d.innerHTML=sc.e.map(([t,x,y,z])=>`<span style="left:${x}%;top:${y/1}%;font-size:${z/6}vmin">${t}</span>`).join('');
+  d.style.cssText='position:relative;width:100%;aspect-ratio:5/2;background:#f7f5f0;border:2px solid #444;border-radius:6px;overflow:hidden;filter:grayscale(1) contrast(1.3)';
+  d.querySelectorAll('span').forEach(e=>{e.style.cssText+=';position:absolute;transform:translate(-50%,-50%);line-height:1;font-size:'+(parseFloat(e.style.fontSize)*0+ (sc.e[[...d.children].indexOf(e)][3]/6))+'cqw'});
+  d.style.containerType='inline-size';
+  cv.replaceWith(d);
+}
+function drawScenes(){document.querySelectorAll('canvas.pc').forEach(cv=>{
+  try{drawScene(cv);const q=cv.getContext('2d').getImageData(100,60,1000,300).data;let n=0;for(let i=0;i<q.length;i+=4*37)if(q[i]<200)n++;if(n<8)sceneFallback(cv)}
+  catch(e){sceneFallback(cv)}
+})}
 const passageHTML=p=>{
   const ps=p.text.split('\n\n'),a=ART[p.id];
   return ps.map((x,i)=>(i===0&&a?sceneSVG(a.A):'')+'<p>'+esc(x)+'</p>'+(i===1&&a?sceneSVG(a.B):'')).join('');
@@ -706,5 +728,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-</body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v3</div></body>
 </html>
