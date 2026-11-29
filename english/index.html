@@ -95,7 +95,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 .more{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.8;text-align:left}
 .more b{color:#7c3aed;margin-right:4px}
 .fig{margin:0 0 16px}
-.fig svg{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.fig canvas{width:100%;height:auto;aspect-ratio:5/2;display:block;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .fig figcaption{font-size:12px;color:#64748b;text-align:center;margin-top:4px;font-style:italic}
 .dots{letter-spacing:6px;font-size:18px;color:#2563eb}
 @media (min-width:780px){
@@ -240,27 +240,45 @@ function speak(t){
   }catch(e){toast('この端末では音声が使えません')}
 }
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
+const SCN=[],SCNURL={};
 function sceneSVG(sc){
-  const hatch=sc.g?Array.from({length:30},(_,i)=>`<path d="M${i*21-6} 236 L${i*21+14} 196" />`).join(''):'';
-  const ground=sc.g?`<path d="M0 194 Q150 190 300 194 T600 193" fill="none" stroke="#000" stroke-width="2.4"/><g stroke="#777" stroke-width="1.2" opacity=".7">${hatch}</g>`:'';
-  return `<figure class="fig"><svg viewBox="0 0 600 240" role="img" aria-label="${esc(sc.c)}"><defs>
-<filter id="pcl" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-<feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 1 0" result="g0"/><feComponentTransfer in="g0" result="gray"><feFuncR type="linear" slope="2.4" intercept="-1.15"/><feFuncG type="linear" slope="2.4" intercept="-1.15"/><feFuncB type="linear" slope="2.4" intercept="-1.15"/></feComponentTransfer>
-<feConvolveMatrix in="gray" order="3" kernel-matrix="-1 -1 -1 -1 8 -1 -1 -1 -1" divisor="1" bias="0" preserveAlpha="true" result="edge0"/>
-<feComponentTransfer in="edge0" result="edge"><feFuncR type="linear" slope="-10" intercept="1"/><feFuncG type="linear" slope="-10" intercept="1"/><feFuncB type="linear" slope="-10" intercept="1"/></feComponentTransfer>
-<feComponentTransfer in="gray" result="tone"><feFuncR type="discrete" tableValues="0.5 0.64 0.78 0.9 1"/><feFuncG type="discrete" tableValues="0.5 0.64 0.78 0.9 1"/><feFuncB type="discrete" tableValues="0.5 0.64 0.78 0.9 1"/></feComponentTransfer>
-<feMorphology in="edge" operator="erode" radius="0.6" result="edgeb"/><feBlend in="tone" in2="edgeb" mode="multiply" result="pen"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="grain"/>
-<feColorMatrix in="grain" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -0.9 0.97" result="paperHole"/>
-<feColorMatrix in="grain" type="matrix" values="0.12 0.12 0.12 0 0.84  0.12 0.12 0.12 0 0.84  0.12 0.12 0.12 0 0.84  0 0 0 0 1" result="g2"/>
-<feBlend in="pen" in2="g2" mode="multiply" result="grained"/>
-<feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7" result="w"/>
-<feDisplacementMap in="grained" in2="w" scale="4" xChannelSelector="R" yChannelSelector="G"/>
-</filter></defs>
-<rect width="600" height="240" fill="#f7f5f0"/>
-<g filter="url(#pcl)"><rect width="600" height="240" fill="#f7f5f0"/>${sc.e.map(([t,x,y,z])=>`<text x="${x*6}" y="${y*2.4}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${t}</text>`).join('')}</g>${ground}
-<rect x="3" y="3" width="594" height="234" fill="none" stroke="#444" stroke-width="1.6" stroke-dasharray="none" rx="2"/></svg><figcaption>${esc(sc.c)}</figcaption></figure>`;
+  SCN.push(sc);
+  return `<figure class="fig"><canvas class="pc" data-i="${SCN.length-1}" width="1200" height="480" role="img" aria-label="${esc(sc.c)}"></canvas><figcaption>${esc(sc.c)}</figcaption></figure>`;
 }
+function drawScene(cv){
+  const sc=SCN[+cv.dataset.i];if(!sc)return;
+  const W=1200,H=480,c=cv.getContext('2d');
+  c.fillStyle='#f7f5f0';c.fillRect(0,0,W,H);
+  c.textAlign='center';c.textBaseline='middle';
+  for(const [t,x,y,z] of sc.e){c.font=(z*2)+'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';c.fillText(t,x*12,y*4.8)}
+  const src=c.getImageData(0,0,W,H).data,out=c.createImageData(W,H),o=out.data;
+  const L=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++){const v=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;L[i]=Math.max(0,Math.min(1,v*2.2-1.05))}
+  let seed=(+cv.dataset.i+1)*9301;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    const i=y*W+x;
+    const gx=-L[i-W-1]-2*L[i-1]-L[i+W-1]+L[i-W+1]+2*L[i+1]+L[i+W+1];
+    const gy=-L[i-W-1]-2*L[i-W]-L[i-W+1]+L[i+W-1]+2*L[i+W]+L[i+W+1];
+    const e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.1);
+    const dark=1-L[i];
+    let v=1-dark*0.5;
+    if(dark>0.3&&((x+y)%7<1.6))v-=0.18;
+    if(dark>0.6&&((x-y+2000)%7<1.4))v-=0.14;
+    v*=1-e*0.8;
+    v+=(rnd()-.5)*0.05;
+    v=Math.max(0.08,Math.min(1,v))*0.97;
+    const k=i*4;o[k]=o[k+1]=o[k+2]=v*255;o[k+3]=255;
+  }
+  c.putImageData(out,0,0);
+  c.lineCap='round';
+  if(sc.g){
+    c.strokeStyle='rgba(60,60,60,.55)';c.lineWidth=2;
+    for(let i=0;i<34;i++){c.beginPath();c.moveTo(i*36-10,H-6);c.lineTo(i*36+22,392);c.stroke()}
+    c.strokeStyle='#222';c.lineWidth=4.5;c.beginPath();c.moveTo(0,390);c.quadraticCurveTo(300,380,600,389);c.quadraticCurveTo(900,398,1200,388);c.stroke();
+  }
+  c.strokeStyle='#444';c.lineWidth=3;c.strokeRect(3,3,W-6,H-6);
+}
+function drawScenes(){document.querySelectorAll('canvas.pc').forEach(drawScene)}
 const passageHTML=p=>{
   const ps=p.text.split('\n\n'),a=ART[p.id];
   return ps.map((x,i)=>(i===0&&a?sceneSVG(a.A):'')+'<p>'+esc(x)+'</p>'+(i===1&&a?sceneSVG(a.B):'')).join('');
@@ -363,7 +381,7 @@ function confetti(){
 }
 
 /* ---------- render ---------- */
-function paint(h,keep){const y=window.scrollY;$('#app').className='v-'+view;$('#app').innerHTML=h;if(!keep)window.scrollTo(0,0);else window.scrollTo(0,y)}
+function paint(h,keep){const y=window.scrollY;$('#app').className='v-'+view;$('#app').innerHTML=h;try{drawScenes()}catch(e){}if(!keep)window.scrollTo(0,0);else window.scrollTo(0,y)}
 function render(keep){
   clearInterval(timer);stopSpeak();
   if(view==='home')paint(homeHTML(),keep);
