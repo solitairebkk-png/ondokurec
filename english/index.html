@@ -254,7 +254,9 @@ const moreHTML=w=>{
   return `<div class="more">${e.s?`<div><b>類義語</b>${esc(e.s)}</div>`:''}${e.o?`<div><b>反対語</b>${esc(e.o)}</div>`:''}${ex?`<div><b>使い方</b></div>${ex}`:''}</div>`;
 };
 const spk=t=>`<button class="spk" data-s="${esc(t)}" onclick="event.stopPropagation();speak(this.dataset.s)">🔊</button>`;
-function speakPassage(){const pr=ls.get('eng_prog_'+today(),null);if(!pr)return;speak(PASSAGES.find(x=>x.id===pr.passageId).text.replace(/\n+/g,' '))}
+let practice=false;
+const progKey=()=>practice?'eng_practice':'eng_prog_'+today();
+function speakPassage(){const pr=ls.get(progKey(),null);if(!pr)return;speak(PASSAGES.find(x=>x.id===pr.passageId).text.replace(/\n+/g,' '))}
 
 /* ---------- Supabase ---------- */
 async function api(path,opt={}){
@@ -363,7 +365,7 @@ function homeHTML(){
   const wc=p.text.split(/\s+/).length;
   let todayCard;
   if(dd){
-    todayCard=`<div class="card ok"><div class="h">✅ 今日の読解は完了!</div><div class="big">${hm(dd.started_at)} → ${hm(dd.finished_at)}</div><div class="sub">${mins(dd.started_at,dd.finished_at)}分 ・ スコア ${dd.score}/${dd.total}</div></div>`;
+    todayCard=`<div class="card ok"><div class="h">✅ 今日の読解は完了!</div><div class="big">${hm(dd.started_at)} → ${hm(dd.finished_at)}</div><div class="sub">${mins(dd.started_at,dd.finished_at)}分 ・ スコア ${dd.score}/${dd.total}</div><button class="btn sec" onclick="startPractice()">🧪 もう一度挑戦(練習・記録には残りません)</button></div>`;
   }else{
     todayCard=`<div class="card"><div class="h">📖 今日の読解 No.${p.id}</div><div class="title">${esc(p.title)} <span class="tag">${p.genre}</span></div><div class="sub">約${wc}語 ・ 問題${p.qs.length}問(タイプで回答) ・ 目安${CFG.TARGET_MIN}分</div>${prog?`<div class="sub">開始 ${hm(prog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startDaily()">${prog?'続きから再開':'スタート'}</button></div>`;
   }
@@ -421,29 +423,36 @@ function toggleReveal(w){reveal[w]=!reveal[w];render(true)}
 
 /* ---------- daily ---------- */
 function startDaily(){
+  practice=false;
   const t=today();let prog=ls.get('eng_prog_'+t,null);
   if(!prog){prog={startedAt:new Date().toISOString(),passageId:nextPassageId(),answers:{}};ls.set('eng_prog_'+t,prog)}
   view='daily';render();
 }
+function startPractice(){
+  const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');if(!dd)return;
+  practice=true;
+  ls.set('eng_practice',{startedAt:new Date().toISOString(),passageId:dd.passage_id,answers:{}});
+  view='daily';render();
+}
 function dailyView(){
-  const prog=ls.get('eng_prog_'+today(),null);
+  const prog=ls.get(progKey(),null);
   if(!prog){view='home';return render()}
   const p=PASSAGES.find(x=>x.id===prog.passageId);
   const tag={comp:'読解',vocab:'単語',idiom:'熟語'};
   const qs=p.qs.map((q,i)=>`<div class="q"><div class="qt"><span class="tag ${q.t}">${tag[q.t]}</span> <b>${i+1}.</b> ${esc(q.q)}</div><input class="ans" id="a${i}" ${INP} value="${esc(prog.answers[i]||'')}" oninput="saveAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextQ(${i})}"><div class="pat">${esc(pattern(q.a[0]))}</div></div>`).join('');
-  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">目安 ${CFG.TARGET_MIN}:00</span><button class="ghost" onclick="exitDaily()">ホームへ</button></div>
+  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'}</span><button class="ghost" onclick="exitDaily()">ホームへ</button></div>
   <div class="dgrid"><div class="card passage pscroll"><div class="h">No.${p.id} ${esc(p.title)} <span class="tag">${p.genre}</span> <button class="spk" onclick="speakPassage()">🔊 本文を聞く</button><button class="spk" onclick="stopSpeak()">⏹</button></div>${passageHTML(p)}</div>
   <div class="card qscroll"><div class="h">Questions</div><div class="sub">英語で答えを入力します(大文字・小文字は気にしなくてOK)。Enterキーで次の問題へ進めます。下線は文字数の目安です。</div>${qs}<button class="btn green" id="fin" onclick="finishDaily()">採点して終了</button></div></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(prog.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
   tick();timer=setInterval(tick,1000);
 }
 function nextQ(i){const n=document.getElementById('a'+(i+1));if(n)n.focus();else{const f=document.getElementById('fin');if(f)f.focus()}}
-function saveAns(i,v){const k='eng_prog_'+today();const pr=ls.get(k,null);if(!pr)return;pr.answers[i]=v;ls.set(k,pr)}
-function exitDaily(){view='home';render()}
+function saveAns(i,v){const k=progKey();const pr=ls.get(k,null);if(!pr)return;pr.answers[i]=v;ls.set(k,pr)}
+function exitDaily(){if(practice){ls.del('eng_practice');practice=false}view='home';render()}
 
 let lastResult=null;
 async function finishDaily(){
-  const t=today();const prog=ls.get('eng_prog_'+t,null);if(!prog)return;
+  const t=today();const prog=ls.get(progKey(),null);if(!prog)return;
   const p=PASSAGES.find(x=>x.id===prog.passageId);
   const blanks=p.qs.filter((q,i)=>!(prog.answers[i]||'').trim()).length;
   if(blanks&&!confirm('未回答が'+blanks+'問あります。このまま終了しますか?'))return;
@@ -456,6 +465,14 @@ async function finishDaily(){
     const word=x.q.a[0].toLowerCase();const ex=mistakes.find(m=>m.word===word);
     return {word,meaning_ja:x.q.ja,kind:x.q.k,example:sentenceOf(p,word),wrong_count:(ex?ex.wrong_count:0)+1,streak:0,mastered:false,last_wrong:day,last_reviewed:ex?ex.last_reviewed:null};
   });
+  if(practice){
+    const wr=mrows.map(m=>{const ex=mistakes.find(x=>x.word===m.word);return ex||m});
+    lastResult={practice:true,sess:{day:t,score,total:items.length,started_at:prog.startedAt,finished_at:finishedAt},items,p,added:0,wrong:wr,xp0:0,xp1:0,combo:comboOf(sess)};
+    ls.del('eng_practice');practice=false;drillSrc=wr;
+    view='result';render();
+    if(score===items.length)confetti();
+    return;
+  }
   const xp0=totalXp();
   setSession(sess);mrows.forEach(setMistake);
   ls.del('eng_prog_'+t);
@@ -468,10 +485,11 @@ async function finishDaily(){
 }
 function resultHTML(){
   const {sess,items,p,added,wrong,xp0,xp1,combo}=lastResult;
+  const isPractice=!!lastResult.practice;
   const lvUp=lvOf(xp1)>lvOf(xp0);
-  const gameCard=`<div class="xp">+${xp1-xp0} XP</div>${sess.score===sess.total?'<div class="lvup">👑 PERFECT! 全問正解!</div>':''}${lvUp?`<div class="lvup">🎉 LEVEL UP! Lv.${lvOf(xp1)} ${titleOf(lvOf(xp1))}</div>`:''}<div class="sub">最大コンボ <span class="combo">🔥 ${combo}</span> ・ 現在 Lv.${lvOf(xp1)}(${xp1} XP)</div>`;
-  const wrongCard=wrong.length?`<div class="card warn"><div class="h">📝 今日間違えた単語(${wrong.length}個)</div><div class="sub">「よく間違える単語」に追加しました。声に出して読んで、タイプして覚えよう。</div><button class="btn" onclick="startDrill(lastResult.wrong)">⌨️ タイプして覚える(3回練習)</button>${wrong.map(m=>`<div class="wrow" style="align-items:flex-start"><div class="wja"><div class="wen" style="font-size:18px">${esc(m.word)} ${spk(m.word)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}</div><div>${esc(m.meaning_ja)}</div>${m.example?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}${moreHTML(m.word)}</div></div>`).join('')}</div>`:'';
-  return `<div class="rgrid"><div><div class="card" style="text-align:center"><div class="stamp"><span>★</span>${md(sess.day)}</div><div class="big">${sess.score} / ${sess.total}</div><div class="sub">${hm(sess.started_at)} → ${hm(sess.finished_at)}(${mins(sess.started_at,sess.finished_at)}分)</div>${gameCard}${added?`<div class="sub">間違えた${added}個を「よく間違える単語」に追加しました</div>`:''}</div>
+  const gameCard=isPractice?`<div class="lvup" style="background:#e0e7ff;color:#3730a3">🧪 練習モード:記録・XP・単語リストには反映されません</div>${sess.score===sess.total?'<div class="lvup">👑 PERFECT! 全問正解!</div>':''}<div class="sub">最大コンボ <span class="combo">🔥 ${combo}</span></div>`:`<div class="xp">+${xp1-xp0} XP</div>${sess.score===sess.total?'<div class="lvup">👑 PERFECT! 全問正解!</div>':''}${lvUp?`<div class="lvup">🎉 LEVEL UP! Lv.${lvOf(xp1)} ${titleOf(lvOf(xp1))}</div>`:''}<div class="sub">最大コンボ <span class="combo">🔥 ${combo}</span> ・ 現在 Lv.${lvOf(xp1)}(${xp1} XP)</div>`;
+  const wrongCard=wrong.length?`<div class="card warn"><div class="h">📝 今日間違えた単語(${wrong.length}個)</div><div class="sub">${isPractice?'声に出して読んで、タイプして覚えよう。':'「よく間違える単語」に追加しました。声に出して読んで、タイプして覚えよう。'}</div><button class="btn" onclick="startDrill(lastResult.wrong)">⌨️ タイプして覚える(3回練習)</button>${wrong.map(m=>`<div class="wrow" style="align-items:flex-start"><div class="wja"><div class="wen" style="font-size:18px">${esc(m.word)} ${spk(m.word)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}</div><div>${esc(m.meaning_ja)}</div>${m.example?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}${moreHTML(m.word)}</div></div>`).join('')}</div>`:'';
+  return `<div class="rgrid"><div><div class="card" style="text-align:center">${isPractice?'<div class="h">🧪 練習の結果</div>':`<div class="stamp"><span>★</span>${md(sess.day)}</div>`}<div class="big">${sess.score} / ${sess.total}</div><div class="sub">${hm(sess.started_at)} → ${hm(sess.finished_at)}(${mins(sess.started_at,sess.finished_at)}分)</div>${gameCard}${added?`<div class="sub">間違えた${added}個を「よく間違える単語」に追加しました</div>`:''}</div>
   ${wrongCard}</div><div>
   <div class="card"><div class="h">答え合わせ(✕を先に表示)</div>${items.map((x,i)=>({x,i})).sort((a,b)=>(a.x.ok-b.x.ok)||(a.i-b.i)).map(({x,i})=>`<div class="res"><div>${x.ok?'<span class="ok">○</span>':'<span class="ng">✕</span>'} <b>${i+1}.</b> ${esc(x.q.q)}</div><div class="sub">あなたの答え: ${esc(x.user)||'(未入力)'}</div>${x.ok?'':`<div class="fb bad">✏️ 訂正 → 正解は <b>${esc(x.q.a[0])}</b> ${spk(x.q.a[0])} <span style="font-size:13px">(${esc(x.q.ja)})</span></div>`}</div>`).join('')}</div>
   <div class="card"><button class="btn sec" onclick="view='home';render()">ホームへ</button></div></div></div>`;
