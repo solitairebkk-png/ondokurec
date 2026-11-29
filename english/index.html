@@ -95,7 +95,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 .more{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px;line-height:1.8;text-align:left}
 .more b{color:#7c3aed;margin-right:4px}
 .fig{margin:0 0 16px}
-.fig canvas{width:100%;height:auto;aspect-ratio:5/2;display:block;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.fig canvas{width:100%;height:auto;aspect-ratio:5/2;display:block;border-radius:6px;background:#fff;border:1px solid #e2e8f0}
 .fig figcaption{font-size:12px;color:#64748b;text-align:center;margin-top:4px;font-style:italic}
 .dots{letter-spacing:6px;font-size:18px;color:#2563eb}
 @media (min-width:780px){
@@ -230,7 +230,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v5';
+const VER='v6';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -266,36 +266,42 @@ function sceneSVG(sc){
 }
 function drawScene(cv){
   const sc=SCN[+cv.dataset.i];if(!sc)return;
-  const W=1200,H=480,c=cv.getContext('2d');
-  c.fillStyle='#f7f5f0';c.fillRect(0,0,W,H);
+  const W=1200,H=480,c=cv.getContext('2d',{willReadFrequently:true});
+  c.clearRect(0,0,W,H);
   c.textAlign='center';c.textBaseline='middle';
   for(const [t,x,y,z] of sc.e){c.font=(z*2)+'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';c.fillText(t,x*12,y*4.8)}
-  const src=c.getImageData(0,0,W,H).data,out=c.createImageData(W,H),o=out.data;
-  const L=new Float32Array(W*H);
-  for(let i=0;i<W*H;i++){const v=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;L[i]=Math.max(0,Math.min(1,v*2.2-1.05))}
-  let seed=(+cv.dataset.i+1)*9301;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const src=c.getImageData(0,0,W,H).data,N=W*H;
+  const A=new Float32Array(N),L=new Float32Array(N);
+  for(let i=0;i<N;i++){const a=src[i*4+3]/255;A[i]=a;const lum=(src[i*4]*.3+src[i*4+1]*.59+src[i*4+2]*.11)/255;L[i]=lum*a+(1-a)}
+  const bl=new Float32Array(N);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;bl[i]=(L[i]*4+L[i-1]*2+L[i+1]*2+L[i-W]*2+L[i+W]*2+L[i-W-1]+L[i-W+1]+L[i+W-1]+L[i+W+1])/16}
+  const ln=new Float32Array(N);
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+    const i=y*W+x;
+    const ax=-A[i-W-1]-2*A[i-1]-A[i+W-1]+A[i-W+1]+2*A[i+1]+A[i+W+1];
+    const ay=-A[i-W-1]-2*A[i-W]-A[i-W+1]+A[i+W-1]+2*A[i+W]+A[i+W+1];
+    const outline=Math.min(1,Math.sqrt(ax*ax+ay*ay)*0.9);
+    const lx=-bl[i-W-1]-2*bl[i-1]-bl[i+W-1]+bl[i-W+1]+2*bl[i+1]+bl[i+W+1];
+    const ly=-bl[i-W-1]-2*bl[i-W]-bl[i-W+1]+bl[i+W-1]+2*bl[i+W]+bl[i+W+1];
+    const inner=A[i]>0.9?Math.max(0,Math.min(1,(Math.sqrt(lx*lx+ly*ly)-0.55)*1.6)):0;
+    ln[i]=Math.max(outline,inner*0.9);
+  }
+  const out=c.createImageData(W,H),o=out.data;
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
     const i=y*W+x;
-    const gx=-L[i-W-1]-2*L[i-1]-L[i+W-1]+L[i-W+1]+2*L[i+1]+L[i+W+1];
-    const gy=-L[i-W-1]-2*L[i-W]-L[i-W+1]+L[i+W-1]+2*L[i+W]+L[i+W+1];
-    const e=Math.min(1,Math.sqrt(gx*gx+gy*gy)*1.1);
-    const dark=1-L[i];
-    let v=1-dark*0.5;
-    if(dark>0.3&&((x+y)%7<1.6))v-=0.18;
-    if(dark>0.6&&((x-y+2000)%7<1.4))v-=0.14;
-    v*=1-e*0.8;
-    v+=(rnd()-.5)*0.05;
-    v=Math.max(0.08,Math.min(1,v))*0.97;
-    const k=i*4;o[k]=o[k+1]=o[k+2]=v*255;o[k+3]=255;
+    let m=ln[i];
+    const t=Math.max(ln[i-1],ln[i+1],ln[i-W],ln[i+W]);if(t*0.8>m)m=t*0.8;
+    const v=255-(255-28)*Math.min(1,m*1.15);
+    const k=i*4;o[k]=o[k+1]=o[k+2]=Math.max(20,v);o[k+3]=255;
   }
+  for(let i=0;i<N;i++){const k=i*4;if(o[k+3]===0){o[k]=o[k+1]=o[k+2]=255;o[k+3]=255}}
   c.putImageData(out,0,0);
-  c.lineCap='round';
+  c.lineCap='round';c.lineJoin='round';c.strokeStyle='#222';
   if(sc.g){
-    c.strokeStyle='rgba(60,60,60,.55)';c.lineWidth=2;
-    for(let i=0;i<34;i++){c.beginPath();c.moveTo(i*36-10,H-6);c.lineTo(i*36+22,392);c.stroke()}
-    c.strokeStyle='#222';c.lineWidth=4.5;c.beginPath();c.moveTo(0,390);c.quadraticCurveTo(300,380,600,389);c.quadraticCurveTo(900,398,1200,388);c.stroke();
+    c.lineWidth=4;c.beginPath();c.moveTo(10,392);c.quadraticCurveTo(300,382,600,391);c.quadraticCurveTo(900,400,1190,390);c.stroke();
+    c.lineWidth=3;
+    for(const gx of [90,260,430,700,880,1060]){c.beginPath();c.moveTo(gx,394);c.lineTo(gx-7,380);c.moveTo(gx+3,393);c.lineTo(gx+3,377);c.moveTo(gx+7,394);c.lineTo(gx+14,381);c.stroke()}
   }
-  c.strokeStyle='#444';c.lineWidth=3;c.strokeRect(3,3,W-6,H-6);
 }
 function sceneFallback(cv){
   const sc=SCN[+cv.dataset.i];if(!sc)return;
@@ -742,5 +748,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v5</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v6</div></body>
 </html>
