@@ -424,7 +424,7 @@ function homeHTML(){
   if(dd){
     todayCard=`<div class="card ok"><div class="h">✅ 今日の読解は完了!</div><div class="big">${hm(dd.started_at)} → ${hm(dd.finished_at)}</div><div class="sub">${mins(dd.started_at,dd.finished_at)}分 ・ スコア ${dd.score}/${dd.total}</div><button class="btn sec" onclick="startPractice()">🧪 もう一度挑戦(練習・記録には残りません)</button></div>`;
   }else{
-    todayCard=`<div class="card"><div class="h">📖 今日の読解 No.${p.id}</div><div class="title">${esc(p.title)} <span class="tag">${p.genre}</span></div><div class="sub">約${wc}語 ・ 問題${p.qs.length}問(タイプで回答) ・ 目安${CFG.TARGET_MIN}分</div>${prog?`<div class="sub">開始 ${hm(prog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startDaily()">${prog?'続きから再開':'スタート'}</button></div>`;
+    todayCard=`<div class="card"><div class="h">📖 今日の読解 No.${p.id}</div><div class="title">${esc(p.title)} <span class="tag">${p.genre}</span></div><div class="sub">約${wc}語 ・ 問題${p.qs.length}問(タイプで回答) ・ 目安${CFG.TARGET_MIN}分</div>${prog?`<div class="sub">開始 ${hm(prog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startDaily()">${prog?'続きから再開':'スタート'}</button>${prog?'<button class="btn sec" style="margin-top:8px" onclick="cancelDaily()">今日のテストをやめる(取り消し)</button>':''}</div>`;
   }
   const ri=reviewInfo();
   let revCard;
@@ -497,7 +497,7 @@ function dailyView(){
   const p=PASSAGES.find(x=>x.id===prog.passageId);
   const tag={comp:'読解',vocab:'単語',idiom:'熟語'};
   const qs=p.qs.map((q,i)=>`<div class="q"><div class="qt"><span class="tag ${q.t}">${tag[q.t]}</span> <b>${i+1}.</b> ${esc(q.q)}</div><input class="ans" id="a${i}" ${INP} value="${esc(prog.answers[i]||'')}" oninput="saveAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextQ(${i})}"><div class="pat">${esc(pattern(q.a[0]))}</div></div>`).join('');
-  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'}</span><button class="ghost" onclick="exitDaily()">ホームへ</button></div>
+  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'}</span><span style="display:flex;gap:8px"><button class="ghost" onclick="exitDaily()">あとで続ける</button><button class="ghost" onclick="cancelDaily()">やめる</button></span></div>
   <div class="dgrid"><div class="card passage pscroll"><div class="h">No.${p.id} ${esc(p.title)} <span class="tag">${p.genre}</span> <button class="spk" onclick="speakPassage()">🔊 本文を聞く</button><button class="spk" onclick="stopSpeak()">⏹</button></div>${passageHTML(p)}</div>
   <div class="card qscroll"><div class="h">Questions</div><div class="sub">英語で答えを入力します(大文字・小文字は気にしなくてOK)。Enterキーで次の問題へ進めます。下線は文字数の目安です。</div>${qs}<button class="btn green" id="fin" onclick="finishDaily()">採点して終了</button></div></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(prog.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
@@ -505,6 +505,11 @@ function dailyView(){
 }
 function nextQ(i){const n=document.getElementById('a'+(i+1));if(n)n.focus();else{const f=document.getElementById('fin');if(f)f.focus()}}
 function saveAns(i,v){const k=progKey();const pr=ls.get(k,null);if(!pr)return;pr.answers[i]=v;ls.set(k,pr)}
+function cancelDaily(){
+  if(!confirm(practice?'練習をやめてホームに戻りますか?':'今日のテストをやめますか?\n途中の入力と開始時刻は消えます(記録は残りません)。'))return;
+  if(practice){ls.del('eng_practice');practice=false}else ls.del('eng_prog_'+today());
+  clearInterval(timer);stopSpeak();view='home';render();
+}
 function exitDaily(){if(practice){ls.del('eng_practice');practice=false}view='home';render()}
 
 let lastResult=null;
@@ -728,5 +733,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v3</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v4</div></body>
 </html>
