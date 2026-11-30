@@ -131,7 +131,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 #dict .dja{font-size:18px;font-weight:700;margin:4px 0 6px}
 #dict .dex{background:#f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:15px}
 #dict .dexja{color:#64748b;font-size:13px;margin-top:2px}
-#dict .dadd{width:100%;margin-top:2px}
+#dict .dnote{font-size:12px;color:#b45309;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:4px}
 .vgrid{display:grid;grid-template-columns:1fr;gap:6px 24px}
 .vja{font-weight:800;font-size:17px}
 .vs{font-family:Georgia,serif;margin:2px 0 4px;font-size:15px;color:#334155}
@@ -247,7 +247,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v8';
+const VER='v9';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -389,17 +389,34 @@ function dictLookup(w){
   return null;
 }
 function hideDict(){const d=document.getElementById('dict');if(d)d.remove()}
+let lastLook={w:'',t:0};
+const lookProg=()=>ls.get(progKey(),null);
+const updLook=n=>{const el=document.getElementById('lk');if(el)el.textContent='🔍 調べた '+n+'回'};
+function recordLook(){
+  const pr=lookProg();if(!pr)return;
+  pr.looks=pr.looks||{n:0,words:{}};pr.looks.n+=1;ls.set(progKey(),pr);updLook(pr.looks.n);
+}
+function addLookWord(word,ja,ex){
+  const pr=lookProg();if(!pr)return;
+  pr.looks=pr.looks||{n:0,words:{}};
+  if(!pr.looks.words[word])pr.looks.words[word]={ja,ex:ex||''};
+  ls.set(progKey(),pr);
+}
 async function showDict(w,el){
   hideDict();
+  const now=Date.now();
+  if(!(lastLook.w===w&&now-lastLook.t<2500))recordLook();
+  lastLook={w,t:now};
   const e=dictLookup(w);
   const box=document.createElement('div');box.id='dict';
   const shown=e?e.k:w;
-  box.innerHTML=`<button class="dx" onclick="hideDict()">×</button><div class="dw">${esc(shown)} ${spk(shown)}</div><div id="dbody"></div>`;
+  const note=`<div class="dnote">⚠️ 調べた単語は「よく間違える単語」に入り、3回書く練習と復習テストに出ます。調べた回数は記録されます。${practice?'(練習モードは記録されません)':''}</div>`;
+  box.innerHTML=`<button class="dx" onclick="hideDict()">×</button><div class="dw">${esc(shown)} ${spk(shown)}</div><div id="dbody"></div>${note}`;
   document.body.appendChild(box);
   const body=box.querySelector('#dbody');
-  const addBtn=(word,ja,ex)=>`<button class="btn sec dadd" data-word="${esc(word)}" data-ja="${esc(ja)}" data-ex="${esc(ex||'')}" onclick="addFromDict(this)">📌 復習リストに入れる</button>`;
   if(e){
-    body.innerHTML=`<div class="dja">${esc(e.ja)}</div><div class="dex"><div>▶ <span style="font-family:Georgia,serif">${esc(e.ex)}</span> ${spk(e.ex)}</div><div class="dexja">${esc(e.jx)}</div></div>${addBtn(e.k,e.ja,e.ex)}`;
+    addLookWord(e.k,e.ja,e.ex);
+    body.innerHTML=`<div class="dja">${esc(e.ja)}</div><div class="dex"><div>▶ <span style="font-family:Georgia,serif">${esc(e.ex)}</span> ${spk(e.ex)}</div><div class="dexja">${esc(e.jx)}</div></div>`;
     return;
   }
   body.innerHTML='<div class="sub">オンライン辞書で調べています…</div>';
@@ -414,9 +431,9 @@ async function showDict(w,el){
       const j=onlineCache[x];const defs=[];let ex='';
       for(const en of j)for(const m of en.meanings||[])for(const d of (m.definitions||[]).slice(0,2)){defs.push({pos:m.partOfSpeech,d:d.definition});if(!ex&&d.example)ex=d.example}
       if(!defs.length)continue;
+      addLookWord(x,'(英) '+defs[0].d,ex);
       if(!document.getElementById('dict'))return;
-      const first=defs[0];
-      body.innerHTML=`<div class="sub" style="margin-bottom:6px">日本語訳はまだ登録されていないので、英語の説明を表示します。</div>${defs.slice(0,3).map(d=>`<div class="dja" style="font-size:15px">(${esc(d.pos)}) ${esc(d.d)}</div>`).join('')}${ex?`<div class="dex"><div>▶ <span style="font-family:Georgia,serif">${esc(ex)}</span> ${spk(ex)}</div></div>`:''}${addBtn(x,'(英) '+first.d,ex)}`;
+      body.innerHTML=`<div class="sub" style="margin-bottom:6px">日本語訳はまだ登録されていないので、英語の説明を表示します。</div>${defs.slice(0,3).map(d=>`<div class="dja" style="font-size:15px">(${esc(d.pos)}) ${esc(d.d)}</div>`).join('')}${ex?`<div class="dex"><div>▶ <span style="font-family:Georgia,serif">${esc(ex)}</span> ${spk(ex)}</div></div>`:''}`;
       return;
     }catch(err){}
   }
@@ -510,7 +527,7 @@ function comboOf(s){
 }
 function sessionXp(s){
   const perfect=s.score===s.total&&s.total>0;
-  if(s.kind==='daily')return 50+s.score*10+(perfect?50:0)+comboOf(s)*5;
+  if(s.kind==='daily')return 50+s.score*10+(perfect?50:0)+comboOf(s)*5+((s.detail&&s.detail.lookups&&s.detail.lookups.n===0)?30:0);
   if(s.kind==='vocab')return 40+s.score*8+(perfect?40:0)+comboOf(s)*5;
   return 30+s.score*15+(perfect?40:0)+comboOf(s)*5;
 }
@@ -546,7 +563,7 @@ function homeHTML(){
   const wc=p.text.split(/\s+/).length;
   let todayCard;
   if(dd){
-    todayCard=`<div class="card ok"><div class="h">✅ 今日の読解は完了!</div><div class="big">${hm(dd.started_at)} → ${hm(dd.finished_at)}</div><div class="sub">${mins(dd.started_at,dd.finished_at)}分 ・ スコア ${dd.score}/${dd.total}</div><button class="btn sec" onclick="startPractice()">🧪 もう一度挑戦(練習・記録には残りません)</button></div>`;
+    todayCard=`<div class="card ok"><div class="h">✅ 今日の読解は完了!</div><div class="big">${hm(dd.started_at)} → ${hm(dd.finished_at)}</div><div class="sub">${mins(dd.started_at,dd.finished_at)}分 ・ スコア ${dd.score}/${dd.total}${dd.detail&&dd.detail.lookups?` ・ 🔍調べた ${dd.detail.lookups.n}回`:''}</div><button class="btn sec" onclick="startPractice()">🧪 もう一度挑戦(練習・記録には残りません)</button></div>`;
   }else{
     todayCard=`<div class="card"><div class="h">📖 今日の読解 No.${p.id}</div><div class="title">${esc(p.title)} <span class="tag">${p.genre}</span></div><div class="sub">約${wc}語 ・ 問題${p.qs.length}問(タイプで回答) ・ 目安${CFG.TARGET_MIN}分</div>${prog?`<div class="sub">開始 ${hm(prog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startDaily()">${prog?'続きから再開':'スタート'}</button>${prog?'<button class="btn sec" style="margin-top:8px" onclick="cancelDaily()">今日のテストをやめる(取り消し)</button>':''}</div>`;
   }
@@ -593,7 +610,7 @@ function calendarHTML(){
 }
 function recRow(s){
   const label=s.kind==='daily'?`📖 読解 No.${s.passage_id}`:s.kind==='vocab'?'📝 英単語練習':'🔁 復習テスト';
-  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)</div></div><div><b>${s.score}/${s.total}</b></div></div>`;
+  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div></div><div><b>${s.score}/${s.total}</b></div></div>`;
 }
 function recentHTML(){
   const rs=sessions.slice().sort((a,b)=>a.started_at<b.started_at?1:-1).slice(0,6);
@@ -631,7 +648,7 @@ function dailyView(){
   const p=PASSAGES.find(x=>x.id===prog.passageId);
   const tag={comp:'読解',vocab:'単語',idiom:'熟語'};
   const qs=p.qs.map((q,i)=>`<div class="q"><div class="qt"><span class="tag ${q.t}">${tag[q.t]}</span> <b>${i+1}.</b> ${esc(q.q)}</div><input class="ans" id="a${i}" ${INP} value="${esc(prog.answers[i]||'')}" oninput="saveAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextQ(${i})}"><div class="pat">${esc(pattern(q.a[0]))}</div></div>`).join('');
-  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'}</span><span style="display:flex;gap:8px"><button class="ghost" onclick="exitDaily()">あとで続ける</button><button class="ghost" onclick="cancelDaily()">やめる</button></span></div>
+  paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.9">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'} ・ <b id="lk">🔍 調べた ${(prog.looks&&prog.looks.n)||0}回</b></span><span style="display:flex;gap:8px"><button class="ghost" onclick="exitDaily()">あとで続ける</button><button class="ghost" onclick="cancelDaily()">やめる</button></span></div>
   <div class="dgrid"><div class="card passage pscroll"><div class="h">No.${p.id} ${esc(p.title)} <span class="tag">${p.genre}</span> <button class="spk" onclick="speakPassage()">🔊 本文を聞く</button><button class="spk" onclick="stopSpeak()">⏹</button></div><div class="sub" style="margin:-2px 0 8px">💡 わからない単語をタップすると、意味と例文が出ます。</div>${passageHTML(p)}</div>
   <div class="card qscroll"><div class="h">Questions</div><div class="sub">英語で答えを入力します(大文字・小文字は気にしなくてOK)。Enterキーで次の問題へ進めます。下線は文字数の目安です。</div>${qs}<button class="btn green" id="fin" onclick="finishDaily()">採点して終了</button></div></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(prog.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
@@ -661,23 +678,32 @@ async function finishDaily(){
     const word=x.q.a[0].toLowerCase();const ex=mistakes.find(m=>m.word===word);
     return {word,meaning_ja:x.q.ja,kind:x.q.k,example:sentenceOf(p,word),wrong_count:(ex?ex.wrong_count:0)+1,streak:0,mastered:false,last_wrong:day,last_reviewed:ex?ex.last_reviewed:null};
   });
+  const lk=prog.looks||{n:0,words:{}};
+  const wrongSet=new Set(mrows.map(m=>m.word));
+  const lrows=practice?[]:Object.entries(lk.words).filter(([w])=>!wrongSet.has(w)).map(([word,v])=>{
+    const ex=mistakes.find(m=>m.word===word);
+    return {word,meaning_ja:v.ja,kind:'word',example:v.ex||sentenceOf(p,word)||null,wrong_count:(ex?ex.wrong_count:0)+1,streak:0,mastered:false,last_wrong:day,last_reviewed:ex?ex.last_reviewed:null};
+  });
+  sess.detail.lookups={n:lk.n,words:Object.keys(lk.words)};
+  const lookedAll=Object.entries(lk.words).map(([word,v])=>({word,meaning_ja:v.ja,example:v.ex}));
   if(practice){
     const wr=mrows.map(m=>{const ex=mistakes.find(x=>x.word===m.word);return ex||m});
-    lastResult={practice:true,sess:{day:t,score,total:items.length,started_at:prog.startedAt,finished_at:finishedAt},items,p,added:0,wrong:wr,xp0:0,xp1:0,combo:comboOf(sess)};
+    lastResult={practice:true,sess:{day:t,score,total:items.length,started_at:prog.startedAt,finished_at:finishedAt},items,p,added:0,wrong:wr,xp0:0,xp1:0,combo:comboOf(sess),lookN:lk.n,lookedAll:[],lookDrill:[]};
     ls.del('eng_practice');practice=false;drillSrc=wr;
     view='result';render();
     if(score===items.length)confetti();
     return;
   }
   const xp0=totalXp();
-  setSession(sess);mrows.forEach(setMistake);
+  setSession(sess);mrows.forEach(setMistake);lrows.forEach(setMistake);
   ls.del('eng_prog_'+t);
   const xp1=totalXp();
-  lastResult={sess,items,p,added:mrows.length,wrong:mrows,xp0,xp1,combo:comboOf(sess)};
+  const lookDrill=lookedAll.map(x=>mistakes.find(m=>m.word===x.word)).filter(Boolean);
+  lastResult={sess,items,p,added:mrows.length+lrows.length,wrong:mrows,xp0,xp1,combo:comboOf(sess),lookN:lk.n,lookedAll,lookDrill};
   view='result';render();
   if(score===items.length||lvOf(xp1)>lvOf(xp0))confetti();
   await save('eng_sessions',[sess],'day,kind');
-  await save('eng_mistakes',mrows,'word');
+  await save('eng_mistakes',mrows.concat(lrows),'word');
 }
 function resultHTML(){
   const {sess,items,p,added,wrong,xp0,xp1,combo}=lastResult;
@@ -685,8 +711,16 @@ function resultHTML(){
   const lvUp=lvOf(xp1)>lvOf(xp0);
   const gameCard=isPractice?`<div class="lvup" style="background:#e0e7ff;color:#3730a3">🧪 練習モード:記録・XP・単語リストには反映されません</div>${sess.score===sess.total?'<div class="lvup">👑 PERFECT! 全問正解!</div>':''}<div class="sub">最大コンボ <span class="combo">🔥 ${combo}</span></div>`:`<div class="xp">+${xp1-xp0} XP</div>${sess.score===sess.total?'<div class="lvup">👑 PERFECT! 全問正解!</div>':''}${lvUp?`<div class="lvup">🎉 LEVEL UP! Lv.${lvOf(xp1)} ${titleOf(lvOf(xp1))}</div>`:''}<div class="sub">最大コンボ <span class="combo">🔥 ${combo}</span> ・ 現在 Lv.${lvOf(xp1)}(${xp1} XP)</div>`;
   const wrongCard=wrong.length?`<div class="card warn"><div class="h">📝 間違えた単語(${wrong.length}個)</div><div class="sub">${isPractice?'声に出して読んで、タイプして覚えよう。':'「よく間違える単語」に追加しました。声に出して読んで、タイプして覚えよう。'}</div><button class="btn" onclick="startDrill(lastResult.wrong)">${lastResult.vocab?'✍️ 間違えた単語を3回ずつ書く':'⌨️ タイプして覚える(3回練習)'}</button>${wrong.map(m=>`<div class="wrow" style="align-items:flex-start"><div class="wja"><div class="wen" style="font-size:18px">${esc(m.word)} ${spk(m.word)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}</div><div>${esc(m.meaning_ja)}</div>${m.example?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}${moreHTML(m.word)}</div></div>`).join('')}</div>`:'';
+  const lookedAll=lastResult.lookedAll||[];
+  const lookRows=lookedAll.map(m=>`<div class="wrow" style="align-items:flex-start"><div class="wja"><div class="wen" style="font-size:18px">${esc(m.word)} ${spk(m.word)}</div><div>${esc(m.meaning_ja)}</div>${m.example?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}</div></div>`).join('');
+  let lookCard='';
+  if(!lastResult.vocab&&typeof lastResult.lookN==='number'){
+    if(isPractice)lookCard=lastResult.lookN?`<div class="sub" style="margin:0 4px 12px">🔍 調べた回数 ${lastResult.lookN}回(練習モードなので記録されません)</div>`:'';
+    else if(lastResult.lookN>0)lookCard=`<div class="card warn"><div class="h">🔍 調べた単語(${lookedAll.length}個) ・ 調べた回数 ${lastResult.lookN}回</div><div class="sub">調べた単語は「よく間違える単語」に入り、復習テストに出ます。まず3回ずつ書いて覚えよう。</div>${lookedAll.length?'<button class="btn" onclick="startDrill(lastResult.lookDrill)">✍️ 調べた単語を3回ずつ書く</button>':''}${lookRows}</div>`;
+    else lookCard=`<div class="card ok"><div class="h">🔍 調べた回数 0回</div><div class="sub">辞書を使わずにやりきった!ボーナス +30XP</div></div>`;
+  }
   return `<div class="rgrid"><div><div class="card" style="text-align:center">${isPractice?'<div class="h">🧪 練習の結果</div>':lastResult.vocab?`<div class="h">📝 英単語練習の結果 ・ ${md(sess.day)}</div>`:`<div class="stamp"><span>★</span>${md(sess.day)}</div>`}<div class="big">${sess.score} / ${sess.total}</div><div class="sub">${hm(sess.started_at)} → ${hm(sess.finished_at)}(${mins(sess.started_at,sess.finished_at)}分)</div>${gameCard}${added?`<div class="sub">間違えた${added}個を「よく間違える単語」に追加しました</div>`:''}</div>
-  ${wrongCard}</div><div>
+  ${wrongCard}${lookCard}</div><div>
   <div class="card"><div class="h">答え合わせ(✕を先に表示)</div>${items.map((x,i)=>({x,i})).sort((a,b)=>(a.x.ok-b.x.ok)||(a.i-b.i)).map(({x,i})=>`<div class="res"><div>${x.ok?'<span class="ok">○</span>':'<span class="ng">✕</span>'} <b>${i+1}.</b> ${esc(x.q.q)}</div><div class="sub">あなたの答え: ${esc(x.user)||'(未入力)'}</div>${x.ok?'':`<div class="fb bad">✏️ 訂正 → 正解は <b>${esc(x.q.a[0])}</b> ${spk(x.q.a[0])} <span style="font-size:13px">(${esc(x.q.ja)})</span></div>`}</div>`).join('')}</div>
   <div class="card"><button class="btn sec" onclick="view='home';render()">ホームへ</button></div></div></div>`;
 }
@@ -884,6 +918,10 @@ function reportHTML(){
   const col=r=>r===1?'#f59e0b':r>=0.75?'#2563eb':r>=0.5?'#64748b':'#b45309';
   const scoreBars=rec.length?barsHTML(rec.map(s=>({v:s.score,l:parseD(s.day).getDate(),c:col(s.score/s.total)})),Math.max(...rec.map(s=>s.total))):'<div class="sub">まだ記録がありません</div>';
   const timeBars=rec.length?barsHTML(rec.map(s=>{const m=mins(s.started_at,s.finished_at);return {v:m,l:parseD(s.day).getDate(),c:m<=CFG.TARGET_MIN?'#16a34a':'#ef4444'}}),Math.max(CFG.TARGET_MIN,...rec.map(s=>mins(s.started_at,s.finished_at)))):'';
+  const lkS=daily.filter(s=>s.detail&&s.detail.lookups);
+  const lkTot=lkS.reduce((a,s)=>a+s.detail.lookups.n,0);
+  const lkRec=lkS.slice(-14);
+  const lkBars=lkRec.length?barsHTML(lkRec.map(s=>({v:s.detail.lookups.n,l:parseD(s.day).getDate(),c:s.detail.lookups.n===0?'#16a34a':s.detail.lookups.n<=5?'#2563eb':'#ef4444'})),Math.max(5,...lkRec.map(s=>s.detail.lookups.n))):'<div class="sub">まだ記録がありません</div>';
   const act=activeWords().sort((a,b)=>b.wrong_count-a.wrong_count).slice(0,5);
   const mastered=mistakes.filter(m=>m.mastered).length;
   const revAcc=revs.length?Math.round(revs.reduce((a,s)=>a+s.score,0)/revs.reduce((a,s)=>a+s.total,0)*100):0;
@@ -898,6 +936,7 @@ function reportHTML(){
   </div><div class="sub" style="margin-top:8px">Lv.${l} ${titleOf(l)} ・ ${xp} XP</div></div>
   <div class="card"><div class="h">🎯 読解スコアの推移(直近14回)</div>${scoreBars}<div class="sub">👑満点 / 青:75%以上 / 灰:50%以上 / 茶:50%未満</div></div>
   <div class="card"><div class="h">⏱ かかった時間(分)</div>${timeBars}<div class="sub">緑:目安${CFG.TARGET_MIN}分以内 / 赤:超えた日</div></div>
+  <div class="card"><div class="h">🔍 辞書で調べた回数(直近14回)</div>${lkBars}<div class="sub">合計 ${lkTot}回 ・ 緑:0回 / 青:5回以内 / 赤:6回以上。調べた単語は復習テストに出ます。</div></div>
   <div class="card"><div class="h">🧩 問題タイプ別の正解率</div>${tyRows}<div class="sub">低いところが、いま伸ばせるポイントです。</div></div>
   <div class="card"><div class="h">📝 単語</div><div class="kpi"><div><b>${mistakes.length}</b><span>間違えた単語の総数</span></div><div><b>${mastered}</b><span>覚えた(マスター)</span></div><div><b>${activeWords().length}</b><span>まだ復習中</span></div><div><b>${revs.length?revAcc+'%':'-'}</b><span>復習テストの正解率</span></div></div>
    ${act.length?`<div class="sub" style="margin-top:10px">いま一番苦手な単語</div>${act.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)}<div class="wen">${esc(m.word)} ${spk(m.word)}</div></div><span class="badge">✕${m.wrong_count}</span></div>`).join('')}`:''}</div></div>`;
@@ -939,5 +978,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v8</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v9</div></body>
 </html>
