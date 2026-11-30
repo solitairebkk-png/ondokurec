@@ -132,7 +132,13 @@ input.ans:focus{outline:none;border-color:#2563eb}
 #dict .dex{background:#f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:15px}
 #dict .dexja{color:#64748b;font-size:13px;margin-top:2px}
 #dict .dnote{font-size:12px;color:#b45309;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:4px}
-.vgrid{display:grid;grid-template-columns:1fr;gap:6px 24px}
+.vrow{display:grid;grid-template-columns:28px minmax(110px,1fr) 22px minmax(150px,1.2fr);align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #e5e9f0}
+.vrow .vn{color:#94a3b8;font-size:13px;text-align:right}
+.vrow .vja{font-weight:800;font-size:17px;line-height:1.3}
+.vrow .varrow{color:#64748b;font-weight:800;text-align:center}
+.vrow .vin{padding:8px 12px;font-size:18px;margin:0;border-radius:10px;letter-spacing:.5px}
+.vrow .vin::placeholder{color:#cbd5e1;letter-spacing:3px}
+.vgrid{display:grid;grid-template-columns:1fr;gap:0 28px}
 .vja{font-weight:800;font-size:17px}
 .vs{font-family:Georgia,serif;margin:2px 0 4px;font-size:15px;color:#334155}
 @media (min-width:780px){.vgrid{grid-template-columns:1fr 1fr}}
@@ -247,7 +253,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v9';
+const VER='v10';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -373,6 +379,18 @@ function speakPassage(){const pr=ls.get(progKey(),null);if(!pr)return;speak(PASS
 
 /* ---------- click dictionary ---------- */
 const onlineCache={};
+function baseForms(w){
+  const b=w.replace(/['’]s$/,'');const c=[];
+  if(/ies$/.test(b))c.push(b.slice(0,-3)+'y');
+  if(/es$/.test(b))c.push(b.slice(0,-2));
+  if(/s$/.test(b))c.push(b.slice(0,-1));
+  if(/ied$/.test(b))c.push(b.slice(0,-3)+'y');
+  if(/ed$/.test(b)){c.push(b.slice(0,-2));c.push(b.slice(0,-1))}
+  if(/ing$/.test(b)){c.push(b.slice(0,-3));c.push(b.slice(0,-3)+'e')}
+  if(/ly$/.test(b))c.push(b.slice(0,-2));
+  if(/(.)\1(ed|ing)$/.test(b))c.push(b.replace(/(.)\1(ed|ing)$/,'$1'));
+  return c.filter(x=>x.length>=3);
+}
 function dictLookup(w){
   if(DICT[w])return {k:w,...DICT[w]};
   const b=w.replace(/['’]s$/,'');const c=[b];
@@ -574,7 +592,7 @@ function homeHTML(){
     const vw=vocabWrongOfDay(vs);
     vocCard=`<div class="card ok"><div class="h">✅ 今日の英単語練習は完了!</div><div class="big">${vs.score} / ${vs.total}</div><div class="sub">${hm(vs.started_at)} → ${hm(vs.finished_at)}(${mins(vs.started_at,vs.finished_at)}分)</div>${vw.length?`<button class="btn sec" onclick="startDrill(vocabWrongOfDay(sessions.find(s=>s.day===today()&&s.kind==='vocab')))">✍️ 間違えた${vw.length}個を3回ずつ書く</button>`:''}</div>`;
   }else{
-    vocCard=`<div class="card"><div class="h">📝 今日の英単語練習(${VQ_TOTAL}問)</div><div class="sub">本文に出てくる難しめの単語+英検準1級・Year7レベルの語彙。日本語と例文を見て、英単語をタイプします。</div>${vprog?`<div class="sub">開始 ${hm(vprog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startVocab()">${vprog?'続きから再開':'スタート'}</button>${vprog?'<button class="btn sec" style="margin-top:8px" onclick="cancelVocab()">英単語練習をやめる(取り消し)</button>':''}</div>`;
+    vocCard=`<div class="card"><div class="h">📝 今日の英単語練習(${VQ_TOTAL}問)</div><div class="sub">本文に出てくる難しめの単語+英検準1級・Year7レベルの語彙。日本語を見て、英単語をタイプします(最初の1文字がヒント)。</div>${vprog?`<div class="sub">開始 ${hm(vprog.startedAt)} から進行中</div>`:''}<button class="btn" onclick="startVocab()">${vprog?'続きから再開':'スタート'}</button>${vprog?'<button class="btn sec" style="margin-top:8px" onclick="cancelVocab()">英単語練習をやめる(取り消し)</button>':''}</div>`;
   }
   const ri=reviewInfo();
   let revCard;
@@ -738,7 +756,7 @@ function buildVocab(pid){
   for(const x of pw){
     const e=DICT[x.w];if(!e)continue;
     used.add(x.w);
-    qs.push({w:x.w,a:[x.w],ja:e.ja,s:blankOut(x.s,x.w),full:x.s,src:'p'});
+    qs.push({w:x.w,a:[x.w,...baseForms(x.w)],ja:e.ja,s:blankOut(x.s,x.w),full:x.s,src:'p'});
   }
   const pool=shuffle((BANK[pid]||[]).slice()).concat(shuffle((BANK[(pid%30)+1]||[]).slice()));
   for(const b of pool){
@@ -757,9 +775,10 @@ function startVocab(){
 function vocabView(){
   const pr=ls.get(vKey(),null);
   if(!pr){view='home';return render()}
-  const qs=pr.qs.map((q,i)=>`<div class="q"><div class="qt"><span class="tag ${q.src==='p'?'comp':'vocab'}">${q.src==='p'?'本文の単語':'語彙'}</span> <b>${i+1}.</b> <span class="vja">${esc(q.ja)}</span></div><div class="sub vs">“${esc(q.s)}”</div><input class="ans" id="v${i}" ${INP} value="${esc(pr.answers[i]||'')}" oninput="saveVAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextV(${i})}"><div class="pat">${esc(pattern(q.w))}${q.hint?' <span style="color:#64748b">(形が変わっていてもOK)</span>':''}</div></div>`).join('');
+  const hint=w=>w[0]+' '+w.slice(1).split('').map(()=>'_').join(' ');
+  const qs=pr.qs.map((q,i)=>`<div class="vrow"><span class="vn">${i+1}</span><span class="vja">${esc(q.ja)}</span><span class="varrow">⇒</span><input class="ans vin" id="v${i}" ${INP} placeholder="${esc(hint(q.w))}" value="${esc(pr.answers[i]||'')}" oninput="saveVAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextV(${i})}"></div>`).join('');
   paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">📝 英単語練習 ${pr.qs.length}問</span><span style="display:flex;gap:8px"><button class="ghost" onclick="view='home';render()">あとで続ける</button><button class="ghost" onclick="cancelVocab()">やめる</button></span></div>
-  <div class="card"><div class="h">📝 英単語練習</div><div class="sub">日本語の意味と文を手がかりに、空欄に入る英単語をタイプします。Enterキーで次の問題へ進めます。下線は文字数の目安です。</div><div class="vgrid">${qs}</div><button class="btn green" id="finv" onclick="finishVocab()">採点して終了</button></div>`);
+  <div class="card"><div class="h">📝 英単語練習</div><div class="sub">日本語の意味を見て、英単語をタイプします。薄い文字は、最初の1文字と文字数のヒントです。Enterキーで次へ進めます。</div><div class="vgrid">${qs}</div><button class="btn green" id="finv" onclick="finishVocab()">採点して終了</button></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(pr.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
   tick();timer=setInterval(tick,1000);
 }
@@ -775,7 +794,7 @@ async function finishVocab(){
   if(blanks&&!confirm('未回答が'+blanks+'問あります。このまま終了しますか?'))return;
   const finishedAt=new Date().toISOString();
   const day=ymd(new Date(pr.startedAt));
-  const items=pr.qs.map((q,i)=>({q:{q:'('+q.ja+') '+q.s,a:q.a,ja:q.ja,k:'word'},w:q.w,full:q.full,user:pr.answers[i]||'',ok:isCorrect(pr.answers[i]||'',q.a)}));
+  const items=pr.qs.map((q,i)=>({q:{q:q.ja+' ⇒',a:q.a,ja:q.ja,k:'word'},w:q.w,full:q.full,user:pr.answers[i]||'',ok:isCorrect(pr.answers[i]||'',q.a)}));
   const score=items.filter(x=>x.ok).length;
   const sess={day,kind:'vocab',passage_id:pr.passageId,started_at:pr.startedAt,finished_at:finishedAt,score,total:items.length,detail:{answers:items.map(x=>({w:x.w,u:x.user,ok:x.ok}))}};
   const mrows=items.filter(x=>!x.ok).map(x=>{
@@ -848,7 +867,7 @@ function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i]}for(let j=1;j
 function rvCheck(){
   const it=rv.queue[0];const u=$('#rin').value;
   if(!norm(u))return;
-  const ok=isCorrect(u,[it.m.word]);
+  const ok=isCorrect(u,[it.m.word,...baseForms(it.m.word)]);
   if(it.first===null){it.first=ok;if(ok){rv.combo++;rv.best=Math.max(rv.best,rv.combo)}else rv.combo=0}
   rv.near=!ok&&lev(norm(u),norm(it.m.word))<=1;
   rv.phase=ok?'good':'bad';reviewView();
@@ -978,5 +997,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v9</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v10</div></body>
 </html>
