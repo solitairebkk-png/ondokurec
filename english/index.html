@@ -253,7 +253,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v10';
+const VER='v11';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -965,7 +965,7 @@ function reportHTML(){
 let drillSrc=[],dr=null;
 function startDrill(words){
   if(!words||!words.length)return;
-  dr={words:words.slice(),i:0,round:0};view='drill';render();
+  dr={words:words.slice(),i:0,round:0,peek:false,fail:0};view='drill';render();
 }
 function drillView(){
   if(!dr)return;
@@ -976,19 +976,32 @@ function drillView(){
   const m=dr.words[dr.i];
   const hints=['見ながらそっくりタイプ','最初の文字だけヒント','ヒントなしで思い出してタイプ'];
   let show;
-  if(dr.round===0)show=`<div class="prompt" style="color:#1d4ed8">${esc(m.word)}</div>`;
+  const revealed=dr.round===0||dr.peek;
+  if(dr.round>0&&dr.peek)show=`<div class="prompt" style="color:#1d4ed8">${esc(m.word)}</div><div class="sub" style="margin-top:-6px">答えを見ながらタイプしてOK</div>`;
+  else if(dr.round===0)show=`<div class="prompt" style="color:#1d4ed8">${esc(m.word)}</div>`;
   else if(dr.round===1)show=`<div class="prompt">${esc(m.word[0])} ${esc(pattern(m.word.slice(1)))}</div>`;
   else show=`<div class="pat">${esc(pattern(m.word))}</div>`;
   paint(`<div class="bar"><span>⌨️ タイプ練習</span><span>${dr.i+1}/${dr.words.length}</span><button class="ghost" onclick="view='home';render()">やめる</button></div>
-  <div class="card"><div class="dots">${[0,1,2].map(r=>r<dr.round?'●':'○').join('')}</div><div class="sub">${dr.round+1}回目:${hints[dr.round]} ${spk(m.word)}</div><div class="prompt" style="margin-bottom:0">${esc(m.meaning_ja)}</div>${show}${m.example&&dr.round<2?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}<input class="ans" id="din" ${INP} onkeydown="if(event.key==='Enter')drCheck()"><button class="btn" onclick="drCheck()">OK</button></div>`);
+  <div class="card"><div class="dots">${[0,1,2].map(r=>r<dr.round?'●':'○').join('')}</div><div class="sub">${dr.round+1}回目:${hints[dr.round]} ${spk(m.word)}</div><div class="prompt" style="margin-bottom:0">${esc(m.meaning_ja)}</div>${show}${m.example&&dr.round<2?`<div class="sub" style="font-family:Georgia,serif">“${esc(m.example)}”</div>`:''}<input class="ans" id="din" ${INP} onkeydown="if(event.key==='Enter')drCheck()"><button class="btn" onclick="drCheck()">OK</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${revealed?'':'<button class="btn sm sec" onclick="drPeek()">👀 答えを見る</button>'}${dr.round>0?'<button class="btn sm sec" onclick="drRestart()">↩ もう一度見ながら</button>':''}${dr.i>0?'<button class="btn sm sec" onclick="drMove(-1)">◀ 前の単語</button>':''}<button class="btn sm sec" onclick="drMove(1)">次の単語 ▶</button></div></div>`);
   const el=$('#din');if(el)el.focus();
 }
 function drCheck(){
   const m=dr.words[dr.i],el=$('#din');
   if(isCorrect(el.value,[m.word])){
-    dr.round++;if(dr.round>=3){dr.round=0;dr.i++}
+    dr.round++;dr.peek=false;dr.fail=0;if(dr.round>=3){dr.round=0;dr.i++}
     drillView();
-  }else{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.select()}
+  }else{
+    dr.fail++;
+    if(dr.round>0&&!dr.peek&&dr.fail>=2){dr.peek=true;drillView();toast('答えを出しました。見ながらタイプしよう');return}
+    el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');el.select();
+  }
+}
+function drPeek(){dr.peek=true;drillView()}
+function drRestart(){dr.round=0;dr.peek=false;dr.fail=0;drillView()}
+function drMove(d){
+  const n=dr.i+d;if(n<0)return;
+  dr.i=n;dr.round=0;dr.peek=false;dr.fail=0;drillView();
 }
 
 /* ---------- boot ---------- */
@@ -997,5 +1010,5 @@ function drCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v10</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v11</div></body>
 </html>
