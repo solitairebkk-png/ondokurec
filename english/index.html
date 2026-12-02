@@ -169,6 +169,14 @@ svg.car.rev{--sp:.1s;--amp:2.6}svg.car.rev .shk{animation-duration:.06s}
 @keyframes cfl{from{transform:scale(.78,.9)}to{transform:scale(1.15,1.12)}}
 @keyframes cpf{from{transform:translateX(0);opacity:.9}to{transform:translateX(-16px);opacity:0}}
 @media(prefers-reduced-motion:reduce){svg.car *{animation:none!important}}
+
+.scar{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e2e8f0}
+.scar .sb{display:flex;gap:6px;align-items:center;flex:none}.scar .sb .btn{margin:0}
+.scar .sth{flex:0 0 96px}.scar b{flex:1;word-break:break-all}
+.slist{margin-top:10px}
+#cname{margin-bottom:4px}
+#gimg{position:fixed;inset:0;background:rgba(15,23,42,.88);z-index:90;display:flex;align-items:center;justify-content:center;padding:14px}
+#gimg .gbox{max-width:640px;width:100%;text-align:center}#gimg img{width:100%;border-radius:12px}
 </style>
 </head>
 <body>
@@ -280,7 +288,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v15';
+const VER='v16';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1191,7 +1199,7 @@ const gAll=()=>GCATS.flatMap(([c])=>PARTS[c].map(p=>[c,...p]));
 const gOwned=(c,id)=>rew.owned.includes(c+':'+id)||PARTS[c].some(p=>p[0]===id&&p[3]===0)||(c==='legend'&&rew.owned.includes('legend:'+id));
 const gPts=()=>Math.max(0,totalXp()-rew.spent);
 const gPower=eq=>POWER[eq.engine||'engine']+({alloy:5,sport:15,big:10,gold:20}[eq.wheel]||0)+({spoiler:5,wing:10,bigwing:20}[eq.wing]||0);
-function normRew(v){const r=Object.assign({spent:0,owned:[],eq:{},seenLv:1},v||{});r.eq=Object.assign({},GDEF,r.eq);if(!Array.isArray(r.owned))r.owned=[];return r}
+function normRew(v){const r=Object.assign({spent:0,owned:[],eq:{},seenLv:1,cars:[],name:''},v||{});r.eq=Object.assign({},GDEF,r.eq);if(!Array.isArray(r.owned))r.owned=[];if(!Array.isArray(r.cars))r.cars=[];return r}
 function saveRew(){ls.set('eng_garage',rew);save('eng_rewards',[{key:'garage',value:rew,updated_at:new Date().toISOString()}],'key')}
 let gcat='body',gpv=null,gfail=0;
 const gHint=w=>w[0]+' '+w.slice(1).split('').map(c=>c===' '?' ':'_').join(' ');
@@ -1218,7 +1226,7 @@ function garageHTML(){
   }
   return `<h1><span>🚗 ガレージ</span><button class="ghost" onclick="view='home';gpv=null;render()">← もどる</button></h1>
 <div class="card"><div class="gstage" onclick="rev()">${carSVG(eq)}</div><button class="btn sec" onclick="rev()">🔊 エンジンをふかす!</button><div class="gstat"><span>💰 <b>${gPts()}</b> pt</span><span>⚡ Power <b>${gPower(eq)}</b></span><span>🧩 ${own}/${tot}</span></div><div class="sub">XPをためるとポイントが増えます。ポイントを使ってもレベルは下がりません。</div></div>
-<div class="card"><div class="gtabs">${tabs}</div><div class="glist">${rows}</div>${buy}</div>`;
+<div class="card"><div class="gtabs">${tabs}</div><div class="glist">${rows}</div>${buy}</div>${garageSaveHTML()}`;
 }
 
 const REVHZ={engine:55,turbo:60,v8:42,rotary:78,ib6:58,twin:62,jet:95,rocket:50};
@@ -1249,6 +1257,57 @@ function rev(snd){
       g3.gain.setValueAtTime(.0001,t+1.7);g3.gain.exponentialRampToValueAtTime(.3,t+1.74);g3.gain.exponentialRampToValueAtTime(.0001,t+2.1);src.connect(hp);hp.connect(g3);g3.connect(c.destination);src.start(t+1.7);src.stop(t+2.15)}
   }catch(e){}
 }
+
+function garageSaveHTML(){
+  const list=rew.cars.map((c,i)=>`<div class="scar"><span class="sb"><button class="btn sm" onclick="gLoadCar(${i})">呼び出す</button><button class="ghost" onclick="gDelCar(${i})" aria-label="削除">🗑</button></span><span class="sth">${carSVG(c.eq)}</span><b>${esc(c.name)}</b></div>`).join('');
+  return `<div class="card"><div class="h">💾 保存した車(${rew.cars.length}/12)</div><input class="ans" id="cname" maxlength="20" placeholder="車の名前(例: My AE86)" value="${esc(rew.name||'')}" oninput="rew.name=this.value" autocomplete="off"><button class="btn green" onclick="gSaveCar()">💾 いまの車を保存</button><button class="btn sec" onclick="gImage()">📷 画像にして保存・シェア</button>${list?`<div class="slist">${list}</div>`:'<div class="sub">名前をつけて保存すると、いろいろな仕様の車を残せます。パーツは共通で使えます。</div>'}</div>`;
+}
+function gSaveCar(){
+  const name=((document.getElementById('cname')||{}).value||'').trim()||'My Car';
+  const i=rew.cars.findIndex(c=>c.name===name);
+  if(i<0&&rew.cars.length>=12){toast('保存できるのは12台までです。いらない車を消してください');return}
+  const c={name,eq:Object.assign({},rew.eq)};
+  if(i>=0)rew.cars[i]=c;else rew.cars.push(c);
+  rew.name=name;saveRew();toast('💾 「'+name+'」を保存しました');render(true);
+}
+function gLoadCar(i){
+  const c=rew.cars[i];if(!c)return;
+  rew.eq=Object.assign({},GDEF,c.eq);rew.name=c.name;gpv=null;saveRew();toast('🚗 「'+c.name+'」を呼び出しました');render(true);
+  window.scrollTo(0,0);
+}
+function gDelCar(i){
+  const c=rew.cars[i];if(!c||!confirm('「'+c.name+'」を削除しますか?(パーツは残ります)'))return;
+  rew.cars.splice(i,1);saveRew();render(true);
+}
+function gImage(){
+  const nm=((document.getElementById('cname')||{}).value||rew.name||'My Car').trim()||'My Car';
+  const dv=document.createElement('div');dv.innerHTML=carSVG(rew.eq);const el=dv.firstChild;
+  el.removeAttribute('class');el.setAttribute('width','1300');el.setAttribute('height','475');
+  const svg=new XMLSerializer().serializeToString(el);
+  const img=new Image();
+  img.onload=()=>{
+    const W=1300,H=640,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+    c.fillStyle='#f7f1e4';c.fillRect(0,0,W,H);c.strokeStyle='#d6c9a8';c.lineWidth=8;c.strokeRect(14,14,W-28,H-28);
+    c.drawImage(img,0,80,1300,475);
+    c.textAlign='center';c.fillStyle='#2a2623';c.font='800 52px -apple-system,"Hiragino Sans",sans-serif';c.fillText(nm,W/2,80);
+    c.fillStyle='#64748b';c.font='600 28px -apple-system,sans-serif';c.fillText("Yuta's English   ⚡ Power "+gPower(rew.eq)+"   "+today(),W/2,H-36);
+    cv.toBlob(async b=>{
+      const url=cv.toDataURL('image/png');
+      try{
+        const file=new File([b],nm.replace(/[^\w\-]+/g,'_')+'.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nm});return}
+      }catch(e){if(e&&e.name==='AbortError')return}
+      gShowImg(url,nm);
+    },'image/png');
+  };
+  img.onerror=()=>toast('画像を作れませんでした');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function gShowImg(url,nm){
+  const d=document.createElement('div');d.id='gimg';
+  d.innerHTML=`<div class="gbox"><img src="${url}" alt="car"><div class="sub" style="color:#fff">画像を長押しすると「写真に追加」できます</div><a class="btn sm" download="${esc(nm)}.png" href="${url}">ダウンロード</a> <button class="btn sec sm" onclick="document.getElementById('gimg').remove()">とじる</button></div>`;
+  document.body.appendChild(d);
+}
 function gPick(id){
   if(gcat==='sound')rev(id==='none'?null:id);
   if(id==='none'){rew.eq[gcat]=null;gpv=null;saveRew();return render(true)}
@@ -1276,5 +1335,5 @@ function gBuy(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v15</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v16</div></body>
 </html>
