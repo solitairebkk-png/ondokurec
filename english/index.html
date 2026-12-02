@@ -288,7 +288,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v17';
+const VER='v18';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -540,6 +540,7 @@ async function load(){
     const rr=pend?null:await api('/eng_rewards?select=*&key=eq.garage');
     rew=normRew(rr&&rr[0]?rr[0].value:ls.get('eng_garage',null));
   }catch(e){rew=normRew(ls.get('eng_garage',null))}
+  if(rew.fixed){delete rew.fixed;saveRew()}
   ls.set('eng_garage',rew);
   // pending rows not yet on server: merge locally
   for(const j of ls.get('eng_pending',[])){
@@ -1084,7 +1085,7 @@ document.addEventListener('visibilitychange',()=>{
 
 
 /* ---------- garage: build your own car with points ---------- */
-const GCATS=[['legend','名車','legend'],['body','ふつうの車','body'],['color','いろ','color'],['livery','カラーリング','livery'],['wheel','ホイール','wheel'],['wing','ウイング','wing'],['light','ライト','light'],['decal','ステッカー','decal'],['top','ルーフ','roof'],['under','下まわり','underglow'],['engine','エンジン','engine'],['sound','サウンド','sound']];
+const GCATS=[['body','ボディ','body'],['color','いろ','color'],['livery','カラーリング','livery'],['wheel','ホイール','wheel'],['wing','ウイング','wing'],['light','ライト','light'],['decal','ステッカー','decal'],['top','ルーフ','roof'],['under','下まわり','underglow'],['engine','エンジン','engine'],['sound','サウンド','sound']];
 const GOPT={wing:1,decal:1,top:1,under:1,livery:1,sound:1};
 const GDEF={body:'hatch',color:'white',wheel:'steel',wing:null,light:'head',decal:null,top:null,under:null,engine:'engine',livery:null,sound:null};
 /* [id, English word, 日本語, price] */
@@ -1099,7 +1100,6 @@ const PARTS={
  decal:[['stripe','stripe','ストライプ(しま模様)',150],['number','number','ゼッケン番号',200],['flame','flame','ほのお',350]],
  top:[['antenna','antenna','アンテナ',120],['rack','roof rack','ルーフラック',250],['bar','light bar','ライトバー',400]],
  under:[['neon','neon','ネオン',500]],
- legend:[['ae86','AE86','トヨタ スプリンター トレノ(ハチロク)',700],['civic','Civic','ホンダ シビック(EG6)',800,['Civic EG6']],['silvia','Silvia','日産 シルビア(S15)',1000,['Silvia S15','S15']],['impreza','Impreza','スバル インプレッサ(GC8)',1200],['evo','Lancer Evolution','三菱 ランサーエボリューション',1300,['Lancer Evo','Evo','Evolution']],['celica','Celica','トヨタ セリカ(GT-FOUR)',1400],['r32','Skyline R32','日産 スカイラインGT-R(R32)',1600,['R32','R32 GT-R','Skyline GT-R R32']],['z','Fairlady Z','日産 フェアレディZ(S30)',1700,['Z','S30','S30Z','Fairlady Z S30']],['rx7','RX-7','マツダ RX-7(FD3S)',1800,['RX7','RX-7 FD','FD3S']],['supra','Supra','トヨタ スープラ(A80)',2000,['Supra A80','A80']],['r34','Skyline R34','日産 スカイラインGT-R(R34)',2200,['R34','R34 GT-R','Skyline GT-R R34']],['nsx','NSX','ホンダ NSX',2500],['s2000','S2000','ホンダ S2000(オープンカー)',1400],['p911','911 Turbo','ポルシェ 911ターボ',2800,['911','Porsche 911','Porsche 911 Turbo']]],
  engine:[['engine','engine','エンジン',0],['turbo','turbo','ターボ',350],['v8','V8 engine','V8エンジン',700],['rotary','rotary engine','ロータリーエンジン',900],['ib6','inline-six engine','直列6気筒エンジン',1100,['inline six engine','inline six','straight-six engine']],['twin','twin turbo','ツインターボ',1400],['jet','jet engine','ジェットエンジン',1800],['rocket','rocket','ロケット',2500]]
 };
 const POWER={engine:50,turbo:80,v8:110,rotary:120,ib6:130,twin:145,jet:170,rocket:220};
@@ -1111,20 +1111,6 @@ const BODY={
  pickup:{d:'M30,158 L30,112 L120,112 L120,102 L136,102 Q150,68 180,66 L250,66 Q290,68 306,104 L350,110 Q366,114 366,134 L366,158 Z',w:['M150,100 Q162,75 182,74 L204,74 L204,100 Z','M212,74 L250,74 Q276,76 290,100 L212,100 Z'],rx:100,fx:300,fr:366,ly:126,ty:120,rr:30,rt:[36,112],rf:[160,245,66]},
  sports:{d:'M30,158 L30,130 Q34,120 52,118 L120,112 Q160,78 205,76 L245,76 Q282,80 306,112 L356,120 Q372,126 372,138 L372,158 Z',w:['M150,110 Q172,84 205,83 L232,83 L232,111 Z','M240,83 L252,83 Q276,86 292,111 L240,111 Z'],rx:110,fx:310,fr:372,ly:130,ty:124,rr:30,rt:[40,118],rf:[170,240,76]},
  super:{d:'M24,158 L24,136 Q30,128 48,126 L150,116 L270,80 Q300,78 318,98 L362,124 Q378,132 376,144 L376,158 Z',w:['M176,114 L262,88 Q276,88 288,100 L292,112 Z'],rx:118,fx:312,fr:376,ly:134,ty:130,rr:24,rt:[34,128],rf:[200,262,84]},
- ae86:{d:'M32,158 L32,116 Q32,106 42,104 L98,98 L128,70 Q130,68 136,68 L228,68 Q234,68 238,72 L278,98 L346,106 Q362,110 362,124 L362,158 Z',w:['M134,96 L144,73 L170,73 L170,96 Z','M178,73 L227,73 Q232,73 236,77 L266,97 L178,97 Z'],rx:100,fx:298,fr:362,ly:116,ty:108,rr:32,rt:[40,104],rf:[130,228,68],hl:'pop',x:'<path d="M44,142 L352,142" stroke="#2a2623" stroke-width="2" fill="none"/><path d="M330,116 L358,118" stroke="#2a2623" stroke-width="2"/>'},
- civic:{d:'M42,158 L42,122 Q42,112 52,110 L96,104 L122,78 Q128,70 142,70 L222,70 Q234,70 244,78 L284,102 L330,108 Q352,112 352,128 L352,158 Z',w:['M130,100 L142,76 L184,76 L184,100 Z','M192,76 L226,76 Q236,76 244,84 L270,100 L192,100 Z'],rx:96,fx:296,fr:352,ly:118,ty:112,rr:42,rt:[50,110],rf:[140,226,70]},
- silvia:{d:'M30,158 L30,118 Q30,108 42,106 L104,100 Q130,94 142,84 Q154,70 176,69 L222,69 Q246,70 262,84 Q276,96 296,100 L346,108 Q372,114 372,130 L372,158 Z',w:['M122,98 Q146,74 172,74 L200,74 L200,98 Z','M208,74 L228,74 Q250,76 270,98 L208,98 Z'],rx:104,fx:304,fr:372,ly:118,ty:110,rr:30,rt:[38,102],rf:[160,230,69],x:'<path d="M356,112 Q346,116 346,124" stroke="#2a2623" stroke-width="2" fill="none"/>'},
- impreza:{d:'M32,158 L32,114 Q32,104 44,102 L100,98 L126,96 Q140,64 176,62 L238,62 Q272,64 292,92 L296,98 L338,104 Q366,108 366,126 L366,158 Z',w:['M140,94 Q150,70 176,69 L202,69 L202,94 Z','M208,69 L238,69 Q264,71 280,94 L208,94 Z'],rx:104,fx:298,fr:366,ly:116,ty:108,rr:32,rt:[40,100],rf:[150,240,62],x:'<path d="M318,100 L340,102 L338,108 L320,106 Z" fill="#2a2623"/>'},
- evo:{d:'M30,158 L30,114 Q30,104 44,102 L98,98 L124,96 Q140,64 178,62 L238,62 Q274,64 294,92 L298,98 L342,104 Q368,108 368,126 L368,158 Z',w:['M138,94 Q150,70 178,69 L204,69 L204,94 Z','M210,69 L238,69 Q266,71 282,94 L210,94 Z'],rx:104,fx:300,fr:368,ly:116,ty:108,rr:30,rt:[38,100],rf:[150,240,62],x:'<path d="M314,99 L346,102 L344,107 L316,105 Z M312,102 L318,100" fill="#2a2623"/><path d="M42,98 L42,78 M64,98 L64,78" stroke="#2a2623" stroke-width="3.5" stroke-linecap="round"/><rect x="30" y="70" width="48" height="9" rx="3" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5"/><circle cx="338" cy="144" r="5" fill="#fde68a" stroke="#2a2623" stroke-width="2"/>'},
- celica:{d:'M30,158 L30,120 Q30,110 44,108 L100,102 Q124,100 146,82 Q162,68 188,68 L226,68 Q252,70 272,90 Q288,102 312,104 L350,110 Q372,116 372,132 L372,158 Z',w:['M148,98 Q166,74 190,74 L214,74 L214,98 Z','M222,74 L230,74 Q250,76 266,98 L222,98 Z'],rx:104,fx:304,fr:372,ly:120,ty:114,rr:30,rt:[38,108],rf:[170,230,68],x:'<path d="M26,106 L26,92 M46,106 L46,92" stroke="#2a2623" stroke-width="3.5" stroke-linecap="round"/><rect x="16" y="85" width="52" height="8" rx="3" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5"/>'},
- r32:{d:'M28,158 L28,114 Q28,104 40,102 L100,98 L126,70 Q130,66 140,66 L232,66 Q244,66 252,74 L284,98 L338,104 Q368,108 368,126 L368,158 Z',w:['M134,96 L142,72 L192,72 L192,96 Z','M198,72 L232,72 Q242,72 250,80 L274,96 L198,96 Z'],rx:100,fx:298,fr:368,ly:116,ty:108,rr:28,rt:[40,100],rf:[140,232,66],hl:'rect',x:'<path d="M66,132 Q100,104 134,132 M264,132 Q298,104 332,132" fill="none" stroke="#2a2623" stroke-width="2.5"/><path d="M34,104 L74,102 L72,98" fill="none" stroke="#2a2623" stroke-width="2"/>'},
- z:{d:'M32,158 L32,126 Q32,116 44,112 L120,104 Q172,70 214,68 L244,68 Q262,70 276,86 L300,100 L362,108 Q384,114 384,132 L384,158 Z',w:['M152,102 Q184,76 214,75 L240,75 L240,100 Z','M248,75 Q264,78 276,92 L282,100 L248,100 Z'],rx:108,fx:300,fr:384,ly:120,ty:114,rr:32,rt:[40,112],rf:[190,244,68],hl:'round',x:'<path d="M36,114 L56,108 L58,112 L40,118 Z" fill="#2a2623"/>'},
- rx7:{d:'M30,158 L30,126 Q30,116 44,112 L112,106 Q144,88 164,80 Q186,74 214,74 L238,74 Q268,78 290,98 L304,102 L352,112 Q376,118 376,134 L376,158 Z',w:['M166,100 Q184,80 214,80 L236,80 L236,100 Z','M244,80 Q264,84 282,100 L244,100 Z'],rx:106,fx:308,fr:376,ly:122,ty:118,rr:30,rt:[40,112],rf:[180,238,74],hl:'pop',x:'<path d="M60,134 Q96,112 134,134 M262,134 Q300,114 338,134" fill="none" stroke="#2a2623" stroke-width="2.5"/>'},
- supra:{d:'M26,158 L26,118 Q26,106 40,104 L96,100 Q126,96 150,82 Q166,72 196,71 L232,71 Q262,72 282,92 L298,100 L356,108 Q378,114 378,132 L378,158 Z',w:['M148,98 Q168,76 198,76 L222,76 L222,98 Z','M230,76 L238,76 Q262,78 276,98 L230,98 Z'],rx:106,fx:306,fr:378,ly:120,ty:110,rr:26,rt:[36,104],rf:[180,236,71],x:'<path d="M30,104 L30,86 M54,102 L54,86" stroke="#2a2623" stroke-width="3.5" stroke-linecap="round"/><rect x="18" y="78" width="60" height="9" rx="3" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5"/>'},
- r34:{d:'M26,158 L26,112 Q26,102 38,100 L104,97 L130,68 Q134,64 144,64 L240,64 Q250,64 258,72 L292,96 L350,102 Q372,106 372,128 L372,158 Z',w:['M138,94 L146,70 L196,70 L196,94 Z','M202,70 L240,70 Q248,70 254,78 L280,94 L202,94 Z'],rx:100,fx:300,fr:372,ly:114,ty:106,rr:26,rt:[36,98],rf:[144,240,64],hl:'rect',x:'<path d="M62,132 Q98,102 134,132 M266,132 Q302,102 338,132" fill="none" stroke="#2a2623" stroke-width="2.5"/><path d="M30,100 L30,90 L70,90 L70,98" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5" stroke-linejoin="round"/><path d="M316,128 L330,128 M316,133 L330,133" stroke="#2a2623" stroke-width="2"/>'},
- nsx:{d:'M28,158 L28,130 Q28,120 44,118 L130,112 Q170,86 206,82 L244,82 Q272,86 292,106 L350,114 Q382,122 382,140 L382,158 Z',w:['M176,108 Q198,90 220,88 L244,88 L244,108 Z','M252,88 Q272,92 288,108 L252,108 Z'],rx:112,fx:312,fr:382,ly:126,ty:126,rr:28,rt:[36,120],rf:[200,246,82],hl:'pop',x:'<path d="M70,134 Q108,112 142,134 M274,134 Q310,114 346,134" fill="none" stroke="#2a2623" stroke-width="2.5"/><path d="M150,128 L186,128 M150,133 L186,133" stroke="#2a2623" stroke-width="2"/>'},
- s2000:{d:'M36,158 L36,122 Q36,110 52,108 L142,104 Q168,100 190,98 L222,98 L292,104 L350,112 Q374,118 374,134 L374,158 Z',w:['M222,98 L206,78 L216,76 L258,101 Z'],rx:108,fx:306,fr:374,ly:122,ty:116,rr:36,rt:[44,108],rf:[170,214,78],x:'<path d="M148,104 Q156,84 172,90 L176,102 Z M186,100 Q190,88 200,90 L204,100 Z" fill="#2a2623"/><circle cx="182" cy="86" r="8" fill="#fcd9b6" stroke="#2a2623" stroke-width="2.5"/>'},
- p911:{d:'M36,158 L36,124 Q36,108 56,104 Q96,100 128,88 Q158,70 196,69 L230,69 Q258,72 276,92 Q288,104 308,106 L340,112 Q362,118 362,136 L362,158 Z',w:['M142,90 Q168,74 198,75 L220,75 L220,96 L150,98 Z','M228,75 Q254,78 268,98 L228,98 Z'],rx:104,fx:296,fr:362,ly:122,ty:116,rr:36,rt:[46,104],rf:[170,232,69],hl:'round',x:'<path d="M52,106 Q70,92 94,100 L90,106 Q70,100 56,110 Z" fill="#3f3f46" stroke="#2a2623" stroke-width="2"/><path d="M60,134 Q96,106 132,134" fill="none" stroke="#2a2623" stroke-width="2.5"/>'}
 };
 const WHEELS={steel:{r:26,rim:'#9ca3af',sp:0},alloy:{r:26,rim:'#e5e7eb',sp:5},sport:{r:26,rim:'#e5e7eb',sp:10},big:{r:31,rim:'#e5e7eb',sp:6},gold:{r:26,rim:'#facc15',sp:6}};
 const FLAME={turbo:[26,'#f97316','#fde047'],rotary:[40,'#fb923c','#fef08a'],ib6:[44,'#f97316','#fde047'],twin:[60,'#38bdf8','#fde047'],v8:[46,'#f97316','#fde047'],jet:[80,'#38bdf8','#fff'],rocket:[96,'#ef4444','#fde047']};
@@ -1203,7 +1189,13 @@ const gAll=()=>GCATS.flatMap(([c])=>PARTS[c].map(p=>[c,...p]));
 const gOwned=(c,id)=>rew.owned.includes(c+':'+id)||PARTS[c].some(p=>p[0]===id&&p[3]===0)||(c==='legend'&&rew.owned.includes('legend:'+id));
 const gPts=()=>Math.max(0,totalXp()-rew.spent);
 const gPower=eq=>POWER[eq.engine||'engine']+({alloy:5,sport:15,big:10,gold:20}[eq.wheel]||0)+({spoiler:5,wing:10,bigwing:20}[eq.wing]||0);
-function normRew(v){const r=Object.assign({spent:0,owned:[],eq:{},seenLv:1,cars:[],name:''},v||{});r.eq=Object.assign({},GDEF,r.eq);if(!Array.isArray(r.owned))r.owned=[];if(!Array.isArray(r.cars))r.cars=[];return r}
+function normRew(v){const r=Object.assign({spent:0,owned:[],eq:{},seenLv:1,cars:[],name:''},v||{});r.eq=Object.assign({},GDEF,r.eq);if(!Array.isArray(r.owned))r.owned=[];if(!Array.isArray(r.cars))r.cars=[];
+  const LP={ae86:700,civic:800,silvia:1000,impreza:1200,evo:1300,celica:1400,r32:1600,z:1700,rx7:1800,supra:2000,r34:2200,nsx:2500,s2000:1400,p911:2800};
+  r.owned=r.owned.filter(k=>{if(k.startsWith('legend:')){r.spent=Math.max(0,r.spent-(LP[k.slice(7)]||0));r.fixed=true;return false}return true});
+  const okb=b=>b&&BODY[b];
+  if(!okb(r.eq.body)){r.eq.body='hatch';r.fixed=true}
+  r.cars.forEach(c=>{c.eq=Object.assign({},GDEF,c.eq);if(!okb(c.eq.body)){c.eq.body='hatch';r.fixed=true}});
+  return r}
 function saveRew(){ls.set('eng_garage',rew);save('eng_rewards',[{key:'garage',value:rew,updated_at:new Date().toISOString()}],'key')}
 let gcat='body',gpv=null,gfail=0;
 const gHint=w=>w[0]+' '+w.slice(1).split('').map(c=>c===' '?' ':'_').join(' ');
@@ -1339,5 +1331,5 @@ function gBuy(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v17</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v18</div></body>
 </html>
