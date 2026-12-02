@@ -144,6 +144,32 @@ input.ans:focus{outline:none;border-color:#2563eb}
 @media (min-width:780px){.vgrid{grid-template-columns:1fr 1fr}}
 #ptr{position:fixed;left:50%;top:-34px;transform:translateX(-50%);background:#1e293b;color:#fff;font-size:13px;font-weight:700;padding:7px 16px;border-radius:0 0 14px 14px;z-index:70;opacity:0;pointer-events:none;transition:opacity .15s}
 #ptr.pull,#ptr.on{opacity:1}#ptr.on{top:0;transform:translateX(-50%)}
+
+.gbar{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:8px}
+.gact{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gact .ghost.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.sdg{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid #1e293b;border-radius:6px;overflow:hidden;background:#fff;touch-action:manipulation}
+.sc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5.4vw,28px);font-weight:600;color:#2563eb;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;cursor:pointer;user-select:none}
+.sc:nth-child(9n){border-right:0}.sc.br{border-right:2px solid #1e293b}.sc.bb{border-bottom:2px solid #1e293b}
+.sc .tv{color:#7c3aed;font-style:italic}.sc .nt .xx{color:#dc2626;text-decoration:none;font-weight:800;position:relative}.sc .nt .xx::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.25em;color:#dc2626;opacity:.55}
+.sc.gv{color:#0f172a;font-weight:800;background:#f1f5f9}.sc.rel{background:#eef2ff}.sc.same{background:#fde68a}.sc.sel{background:#93c5fd}.sc.err{color:#dc2626;background:#fee2e2}
+.sc .nt{display:grid;grid-template-columns:repeat(3,1fr);width:100%;height:100%;font-size:clamp(7px,2.2vw,11px);color:#64748b;font-weight:600}.sc .nt i{font-style:normal;display:flex;align-items:center;justify-content:center}
+.npad{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:10px}.np{border:0;border-radius:10px;background:#e0e7ff;color:#3730a3;font-size:22px;font-weight:800;padding:10px 0}.np:disabled{opacity:.3}
+.pxg{display:grid;gap:0;margin:6px 0;touch-action:none;user-select:none}
+.pxcc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:clamp(9px,2.8vw,13px);font-weight:700;padding-bottom:2px;color:#334155}.pxcc i{font-style:normal;line-height:1.15}
+.pxrc{display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:clamp(9px,2.8vw,13px);font-weight:700;white-space:nowrap;color:#334155}
+.pxrc i{font-style:normal;margin-left:7px}
+.pxcc.ok,.pxrc.ok{color:#cbd5e1}
+.pxc{aspect-ratio:1;border:1px solid #cbd5e1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#94a3b8}
+.pxc.f{background:#1e293b}.pxc.t{background:#93c5fd}.pxc.m{color:#dc2626;font-weight:800;background:#fff7f7}.pxc.r5{border-right:2px solid #64748b}.pxc.b5{border-bottom:2px solid #64748b}
+.pxg.done{max-width:240px;margin:8px auto;border:2px solid #1e293b}.pxg.done .pxc{border:0}
+.cxg{display:grid;gap:2px;margin:6px auto;max-width:480px}
+.cx{aspect-ratio:1;background:#fff;border:1.5px solid #475569;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4.6vw,24px);font-weight:800;color:#0f172a;cursor:pointer;user-select:none}
+.cx b{position:absolute;left:2px;top:0;font-size:clamp(8px,2.3vw,11px);color:#2563eb;font-weight:700}
+.cx.off{background:transparent;border:0;cursor:default}.cx.hw{background:#dbeafe}.cx.sel{background:#93c5fd}.cx.bad{color:#dc2626;background:#fee2e2}
+.cact{margin:8px 2px;font-size:15px;min-height:22px}
+.kb{margin-top:6px}.kr{display:flex;justify-content:center;gap:4px;margin-bottom:5px}.kr button{flex:1;max-width:44px;border:0;border-radius:8px;background:#e2e8f0;font-size:18px;font-weight:700;padding:11px 0}.kr .kd{max-width:56px;background:#fecaca}
+.cl{padding:7px 4px;border-bottom:1px solid #e2e8f0;cursor:pointer;font-size:15px}.cl.on{background:#dbeafe}.cl b{color:#2563eb;margin-right:4px}.cl small{color:#64748b}
+.cwr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0}.cwr small{color:#64748b;margin-left:6px}
 </style>
 </head>
 <body>
@@ -255,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v20';
+const VER='v24';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -502,6 +528,12 @@ async function load(){
   await flushPending();
   sessions=await api('/eng_sessions?select=*&order=started_at.desc');
   mistakes=await api('/eng_mistakes?select=*');
+  try{
+    const pend=ls.get('eng_pending',[]).some(j=>j.table==='eng_rewards');
+    const rr=pend?null:await api('/eng_rewards?select=*&key=eq.games');
+    games=normGames(rr&&rr[0]?rr[0].value:ls.get('eng_games',null));
+  }catch(e){games=normGames(ls.get('eng_games',null))}
+  ls.set('eng_games',games);
   // pending rows not yet on server: merge locally
   for(const j of ls.get('eng_pending',[])){
     if(j.table==='eng_sessions')j.rows.forEach(r=>{if(!sessions.find(s=>s.day===r.day&&s.kind===r.kind))sessions.unshift(r)});
@@ -565,7 +597,7 @@ function confetti(){
 /* ---------- render ---------- */
 function paint(h,keep){const y=window.scrollY;$('#app').className='v-'+view;$('#app').innerHTML=h;try{drawScenes()}catch(e){}if(!keep)window.scrollTo(0,0);else window.scrollTo(0,y)}
 function render(keep){
-  clearInterval(timer);stopSpeak();
+  clearInterval(timer);if(!['sudoku','picross','cross'].includes(view))clearInterval(gtimer);stopSpeak();
   if(view==='home')paint(homeHTML(),keep);
   else if(view==='daily')dailyView();
   else if(view==='result')paint(resultHTML());
@@ -573,6 +605,11 @@ function render(keep){
   else if(view==='review')reviewView();
   else if(view==='drill')drillView();
   else if(view==='report')paint(reportHTML());
+  else if(view==='games')paint(gamesHTML());
+  else if(view==='gdone')paint(gdoneHTML());
+  else if(view==='sudoku')sudokuView();
+  else if(view==='picross')picrossView();
+  else if(view==='cross')crossView();
 }
 
 function homeHTML(){
@@ -598,12 +635,17 @@ function homeHTML(){
   }
   const ri=reviewInfo();
   let revCard;
+  if(ri.available){
+    const lk='<div class="sub" style="color:#b45309;font-weight:700">🔒 先に復習テストをやりましょう</div><button class="btn" disabled onclick="startDaily()">';
+    if(!dd&&!prog)todayCard=todayCard.replace('<button class="btn" onclick="startDaily()">',lk);
+    if(!vs&&!vprog)vocCard=vocCard.replace('<button class="btn" onclick="startVocab()">',lk.replace('startDaily','startVocab'));
+  }
   if(!mistakes.length)revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">間違えた単語がたまると、ここに復習テストが出ます。</div></div>`;
-  else if(ri.available)revCard=`<div class="card warn"><div class="h">🔁 2日に一度の復習テスト</div><div class="sub">日本語を見て英単語・熟語をタイプします(最大${CFG.MAX_REVIEW}問)。</div><button class="btn green" onclick="startReview('scheduled')">復習テストを始める</button></div>`;
+  else if(ri.available)revCard=`<div class="card warn"><div class="h">🔁 2日に一度の復習テスト <span class="tag" style="background:#fee2e2;color:#991b1b">必ず先に!</span></div><div class="sub">日本語を見て英単語・熟語をタイプします(最大${CFG.MAX_REVIEW}問)。</div><button class="btn green" onclick="startReview('scheduled')">復習テストを始める</button></div>`;
   else if(ri.doneToday)revCard=`<div class="card ok"><div class="h">🔁 復習テスト 今日は完了!</div><div class="sub">次回は ${md(ri.next)} ごろ</div></div>`;
   else if(ri.act.length===0)revCard=`<div class="card ok"><div class="h">🎉 間違えた単語はすべて覚えました!</div></div>`;
   else revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">次の復習テストは ${md(ri.next)}</div></div>`;
-  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${todayCard}${vocCard}${revCard}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
+  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
 }
 
 function calendarHTML(){
@@ -650,7 +692,12 @@ function calMove(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}
 function toggleReveal(w){reveal[w]=!reveal[w];render(true)}
 
 /* ---------- daily ---------- */
+function reviewBlocked(key){
+  if(!reviewInfo().available||ls.get(key,null))return false;
+  toast('先に「復習テスト」をやりましょう!');return true;
+}
 function startDaily(){
+  if(reviewBlocked('eng_prog_'+today())){render();return}
   practice=false;
   const t=today();let prog=ls.get('eng_prog_'+t,null);
   if(!prog){prog={startedAt:new Date().toISOString(),passageId:nextPassageId(),answers:{}};ls.set('eng_prog_'+t,prog)}
@@ -770,6 +817,7 @@ function buildVocab(pid){
   return shuffle(qs);
 }
 function startVocab(){
+  if(reviewBlocked('eng_vprog_'+today())){render();return}
   let pr=ls.get(vKey(),null);
   if(!pr){pr={startedAt:new Date().toISOString(),passageId:vocabPassageId(),qs:null,answers:{}};pr.qs=buildVocab(pr.passageId);ls.set(vKey(),pr)}
   view='vocab';render();
@@ -1042,11 +1090,416 @@ document.addEventListener('visibilitychange',()=>{
   },{passive:true});
 })();
 
+
+/* ---------- reward games: sudoku / picross / crossword ---------- */
+const GMAX=2;
+const GNAME={sudoku:'数独',picross:'ピクロス',cross:'クロスワード'},GICON={sudoku:'🔢',picross:'🖼️',cross:'🔤'};
+let games={hist:[]},gtimer=null,lastGame=null;
+function normGames(v){const g=Object.assign({hist:[]},v||{});if(!Array.isArray(g.hist))g.hist=[];return g}
+function saveGames(){ls.set('eng_games',games);save('eng_rewards',[{key:'games',value:games,updated_at:new Date().toISOString()}],'key')}
+const gPlays=g=>games.hist.filter(h=>h.g===g).length;
+const gTodayN=()=>games.hist.filter(h=>h.d===today()).length;
+function studyDone(){const t=today();return sessions.some(s=>s.day===t&&s.kind==='daily')&&sessions.some(s=>s.day===t&&s.kind==='vocab')}
+const gpGet=g=>ls.get('eng_gp_'+g,null),gpSet=(g,o)=>ls.set('eng_gp_'+g,o);
+const fmtT=s=>Math.floor(s/60)+':'+pad(s%60);
+function startTimer(g,st){
+  clearInterval(gtimer);
+  gtimer=setInterval(()=>{if(document.hidden)return;st.secs++;const e=document.getElementById('gt');if(e)e.textContent='⏱ '+fmtT(st.secs);if(st.secs%5===0)gpSet(g,st)},1000);
+}
+function gameCardHTML(){
+  const left=GMAX-gTodayN();
+  if(!studyDone()){
+    const t=today(),a=sessions.some(s=>s.day===t&&s.kind==='daily'),b=sessions.some(s=>s.day===t&&s.kind==='vocab');
+    return `<div class="card"><div class="h">🎮 ごほうびゲーム 🔒</div><div class="sub">今日の勉強が終わると遊べます。</div><div class="sub">${a?'✅':'⬜'} 今日の読解 ・ ${b?'✅':'⬜'} 英単語練習</div></div>`;
+  }
+  const prog=['sudoku','picross','cross'].some(g=>gpGet(g));
+  return `<div class="card ok"><div class="h">🎮 ごほうびゲーム</div><div class="sub">${left>0?'今日はあと '+left+' 回あそべます。':prog?'つづきの途中のゲームは遊べます。':'今日はここまで!また明日!'}</div><button class="btn green" onclick="view='games';render()">🎮 ゲームをえらぶ</button></div>`;
+}
+function gamesHTML(){
+  const left=GMAX-gTodayN(),ok=studyDone();
+  const row=g=>{
+    const p=gpGet(g),lv=gPlays(g)+1;
+    const can=ok&&(p||left>0);
+    return `<div class="card gm"><div class="h">${GICON[g]} ${GNAME[g]} <span class="tag">レベル ${lv}</span></div><div class="sub">${{sudoku:'1〜9の数字を、たて・よこ・3×3に1つずつ入れます。',picross:'数字のヒントをたよりに、マスをぬって絵を完成させます。',cross:'日本語のヒントを見て、英単語を入れます。'}[g]}</div><button class="btn ${p?'':'green'}" ${can?'':'disabled'} onclick="gStart('${g}')">${p?'▶ つづきから':'あそぶ'}</button></div>`;
+  };
+  return `<h1><span>🎮 ゲーム</span><button class="ghost" onclick="view='home';render()">← もどる</button></h1>
+<div class="card"><div class="sub">${!ok?'🔒 今日の読解と英単語練習が終わると遊べます。':left>0?'あそびたいゲームを1つえらんでね。(今日あと '+left+' 回)':'今日はここまで!また明日あそぼう。'}</div><div class="sub">あそぶたびに、少しずつ むずかしくなります。</div></div>${['sudoku','picross','cross'].map(row).join('')}`;
+}
+function gStart(g){
+  if(!studyDone())return;
+  let p=gpGet(g);
+  if(!p){if(GMAX-gTodayN()<=0)return;
+    const lv=gPlays(g);
+    p=g==='sudoku'?sdNew(lv):g==='picross'?pxNew(lv):cwNew(lv);
+    p.lv=lv+1;p.secs=0;p.hints=0;gpSet(g,p)}
+  if(g==='sudoku')sd=p;else if(g==='picross')px=p;else cw=p;
+  view=g;render();
+}
+function gFinish(g,st,extra){
+  clearInterval(gtimer);
+  games.hist.push({d:today(),g,s:st.secs,l:st.lv,h:st.hints||0});saveGames();ls.del('eng_gp_'+g);
+  lastGame={g,secs:st.secs,lv:st.lv,hints:st.hints||0,extra:extra||''};
+  confetti();view='gdone';render();
+}
+function gdoneHTML(){
+  const L=lastGame,left=GMAX-gTodayN();
+  return `<div class="card" style="text-align:center"><div class="h">🎉 ${GICON[L.g]} ${GNAME[L.g]} クリア!</div><div class="big">⏱ ${fmtT(L.secs)}</div><div class="sub">レベル ${L.lv} ・ ヒント ${L.hints}回</div><div class="sub">つぎは レベル ${L.lv+1}。ほんの少し むずかしくなります。</div></div>${L.extra}<button class="btn" onclick="view='games';render()">🎮 ゲームにもどる</button><button class="btn sec" onclick="view='home';render()">🏠 ホームへ</button>`;
+}
+
+/* ===== Sudoku ===== */
+function sdSearch(b,lim,rand){
+  const R=new Array(9).fill(0),C=new Array(9).fill(0),X=new Array(9).fill(0);
+  for(let i=0;i<81;i++)if(b[i]){const k=1<<b[i],r=(i/9)|0,c=i%9;R[r]|=k;C[c]|=k;X[((r/3)|0)*3+((c/3)|0)]|=k}
+  let cnt=0;
+  const pc=m=>{let c=0;while(m){m&=m-1;c++}return c};
+  const rec=()=>{
+    let bi=-1,bm=0,bc=10;
+    for(let i=0;i<81;i++)if(!b[i]){const r=(i/9)|0,c=i%9,m=~(R[r]|C[c]|X[((r/3)|0)*3+((c/3)|0)])&0x3fe,n=pc(m);if(n<bc){bc=n;bi=i;bm=m;if(n<=1)break}}
+    if(bi<0){cnt++;return true}
+    if(bc===0)return false;
+    const r=(bi/9)|0,c=bi%9,x=((r/3)|0)*3+((c/3)|0);
+    let ds=[];for(let d=1;d<=9;d++)if(bm&(1<<d))ds.push(d);
+    if(rand)ds=shuffle(ds);
+    for(const d of ds){
+      const k=1<<d;b[bi]=d;R[r]|=k;C[c]|=k;X[x]|=k;
+      const done=rec();
+      if(done&&rand&&lim===1)return true;
+      R[r]&=~k;C[c]&=~k;X[x]&=~k;b[bi]=0;
+      if(cnt>=lim)return false;
+    }
+    return false;
+  };
+  rec();return cnt;
+}
+function sdNew(plays){
+  const target=Math.max(26,46-plays),b=new Array(81).fill(0);
+  sdSearch(b,1,true);const sol=b.slice();let giv=81;
+  for(const i of shuffle([...Array(81).keys()])){
+    if(giv<=target)break;
+    const v=b[i];b[i]=0;
+    if(sdSearch(b.slice(),2,false)===1)giv--;else b[i]=v;
+  }
+  return {g:b.slice(),s:sol,v:b.slice(),n:new Array(81).fill(0),x:new Array(81).fill(0),t:new Array(81).fill(0),sel:-1,mode:'n'};
+}
+let sd=null;
+function sdPeers(i,j){const r=(i/9)|0,c=i%9,r2=(j/9)|0,c2=j%9;return i!==j&&(r===r2||c===c2||(((r/3)|0)===((r2/3)|0)&&((c/3)|0)===((c2/3)|0)))}
+const sdEv=i=>sd.v[i]||sd.t[i]||0;
+function sdErr(i){const v=sdEv(i);if(!v||sd.g[i])return false;for(let j=0;j<81;j++)if(sdPeers(i,j)&&sdEv(j)===v)return true;return false}
+function sudokuView(){
+  if(!sd){view='games';return render()}
+  sd.t=sd.t||new Array(81).fill(0);sd.x=sd.x||new Array(81).fill(0);sd.mode=sd.mode||(sd.note?'m':'n');
+  startTimer('sudoku',sd);
+  const cur=sd.sel>=0?sdEv(sd.sel):0;
+  let cells='';
+  for(let i=0;i<81;i++){
+    const r=(i/9)|0,c=i%9,v=sd.v[i],tv=sd.t[i];
+    const cl=['sc'];
+    if(sd.g[i])cl.push('gv');
+    if(i===sd.sel)cl.push('sel');else if(sd.sel>=0&&sdPeers(sd.sel,i))cl.push('rel');
+    if(cur&&sdEv(i)===cur&&i!==sd.sel)cl.push('same');
+    if(sdErr(i))cl.push('err');
+    if(c%3===2&&c<8)cl.push('br');if(r%3===2&&r<8)cl.push('bb');
+    let inner='';
+    if(v)inner=v;
+    else if(tv)inner=`<span class="tv">${tv}</span>`;
+    else if(sd.n[i]||sd.x[i]){inner='<span class="nt">'+[1,2,3,4,5,6,7,8,9].map(d=>`<i>${sd.x[i]&(1<<d)?`<s class="xx">${d}</s>`:sd.n[i]&(1<<d)?d:''}</i>`).join('')+'</span>'}
+    cells+=`<div class="${cl.join(' ')}" onclick="sdSel(${i})">${inner}</div>`;
+  }
+  const cnt=d=>Array.from({length:81},(_,i)=>sdEv(i)).filter(x=>x===d).length;
+  const anyT=sd.t.some(Boolean),m=sd.mode;
+  const pad9=[1,2,3,4,5,6,7,8,9].map(d=>`<button class="np" ${cnt(d)>=9?'disabled':''} onclick="sdPut(${d})">${d}</button>`).join('');
+  paint(`<h1><span>🔢 数独 <span class="tag">レベル ${sd.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('sudoku',sd);view='games';render()">← やめる</button></h1>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(sd.secs)}</span><span>💡 ヒント ${sd.hints}回</span></div><div class="sdg">${cells}</div>
+<div class="npad">${pad9}</div>
+<div class="gact"><button class="ghost ${m==='n'?'on':''}" onclick="sd.mode='n';sudokuView()">✍️ 通常</button><button class="ghost ${m==='t'?'on':''}" onclick="sd.mode='t';sudokuView()">📝 仮置き</button><button class="ghost ${m==='m'?'on':''}" onclick="sd.mode='m';sudokuView()">✏️ メモ・✖</button></div>
+<div class="sub">${{n:'数字をタップして、マスに入れます。',t:'「仮の数字」を入れます(むらさき色)。まちがってもOK。あとで まとめて確定か消去できます。',m:'数字をタップ: 1回目=候補のメモ、2回目=✖(入らない)、3回目=消す。'}[m]}</div>
+<div class="gact"><button class="ghost" onclick="sdPut(0)">🧹 けす</button><button class="ghost" onclick="sdHint()">💡 ヒント</button>${anyT?'<button class="ghost on" onclick="sdConfirmT()">✅ 仮を確定</button><button class="ghost" onclick="sdClearT()">🗑 仮を消す</button>':''}</div></div>`,true);
+}
+function sdSel(i){sd.sel=i;sudokuView()}
+function sdPut(d){
+  const i=sd.sel;if(i<0||sd.g[i])return;
+  if(d===0){sd.v[i]=0;sd.t[i]=0;sd.n[i]=0;sd.x[i]=0}
+  else if(sd.mode==='m'){
+    if(sd.v[i]||sd.t[i])return;
+    const k=1<<d;
+    if(sd.n[i]&k){sd.n[i]&=~k;sd.x[i]|=k}
+    else if(sd.x[i]&k){sd.x[i]&=~k}
+    else sd.n[i]|=k;
+  }else if(sd.mode==='t'){
+    if(sd.v[i])return;
+    sd.t[i]=sd.t[i]===d?0:d;sd.n[i]=0;sd.x[i]=0;
+  }else{
+    sd.v[i]=d;sd.t[i]=0;sd.n[i]=0;sd.x[i]=0;
+    for(let j=0;j<81;j++)if(sdPeers(i,j))sd.n[j]&=~(1<<d);
+  }
+  gpSet('sudoku',sd);sdCheck();
+}
+function sdConfirmT(){
+  for(let i=0;i<81;i++)if(sd.t[i]&&!sd.v[i]&&!sd.g[i]){const d=sd.t[i];sd.v[i]=d;sd.t[i]=0;sd.n[i]=0;sd.x[i]=0;for(let j=0;j<81;j++)if(sdPeers(i,j))sd.n[j]&=~(1<<d)}
+  gpSet('sudoku',sd);sdCheck();
+}
+function sdClearT(){sd.t.fill(0);gpSet('sudoku',sd);sudokuView()}
+function sdHint(){
+  const i=sd.sel;if(i<0||sd.g[i]||sd.v[i]===sd.s[i]){toast('ヒントを出したいマスをタップしてね');return}
+  sd.v[i]=sd.s[i];sd.t[i]=0;sd.n[i]=0;sd.x[i]=0;sd.hints++;gpSet('sudoku',sd);sdCheck();
+}
+function sdCheck(){
+  if(sd.v.every((v,i)=>v===sd.s[i])){gFinish('sudoku',sd);return}
+  if(sd.v.every((v,i)=>(v||sd.t[i])===sd.s[i]))toast('できてるよ!仮の数字を「確定」するとクリア!');
+  sudokuView();
+}
+
+/* ===== Picross ===== */
+const pxClue=line=>{const r=[];let c=0;for(const x of line){if(x===1)c++;else if(c){r.push(c);c=0}}if(c)r.push(c);return r.length?r:[0]};
+function pxLine(clue,line){
+  const n=line.length,cl=clue.length===1&&clue[0]===0?[]:clue;
+  const a1=new Array(n).fill(1),a0=new Array(n).fill(1),arr=new Array(n).fill(0);let ok=false;
+  const rec=(ci,pos)=>{
+    if(ci===cl.length){
+      for(let k=pos;k<n;k++)if(line[k]===1)return;
+      for(let k=pos;k<n;k++)arr[k]=0;
+      ok=true;for(let k=0;k<n;k++){if(arr[k])a0[k]=0;else a1[k]=0}return;
+    }
+    const len=cl[ci];let rest=0;for(let j=ci+1;j<cl.length;j++)rest+=cl[j]+1;
+    for(let s=pos;s+len+rest<=n;s++){
+      let good=true;
+      for(let k=pos;k<s;k++){if(line[k]===1){good=false;break}arr[k]=0}
+      if(!good)break;
+      for(let k=s;k<s+len;k++){if(line[k]===0){good=false;break}arr[k]=1}
+      if(!good)continue;
+      let nx=s+len;
+      if(ci<cl.length-1){if(line[nx]===1)continue;arr[nx]=0;nx++}
+      rec(ci+1,nx);
+    }
+  };
+  rec(0,0);
+  if(!ok)return null;
+  return line.map((v,k)=>a1[k]?1:a0[k]?0:v);
+}
+function pxUnknown(g,n){
+  const rc=g.map(pxClue),cc=[];for(let c=0;c<n;c++)cc.push(pxClue(g.map(r=>r[c])));
+  const k=Array.from({length:n},()=>new Array(n).fill(-1));
+  for(let it=0;it<40;it++){
+    let ch=false;
+    for(let r=0;r<n;r++){const o=pxLine(rc[r],k[r]);if(!o)return 999;o.forEach((v,c)=>{if(v!==k[r][c]){k[r][c]=v;ch=true}})}
+    for(let c=0;c<n;c++){const col=k.map(r=>r[c]),o=pxLine(cc[c],col);if(!o)return 999;o.forEach((v,r)=>{if(v!==k[r][c]){k[r][c]=v;ch=true}})}
+    if(!ch)break;
+  }
+  let u=0;for(const r of k)for(const v of r)if(v<0)u++;return u;
+}
+function pxNew(plays){
+  const n=Math.min(12,5+Math.floor(plays/3));let best=null;
+  const tries=n<=8?300:120;
+  for(let t=0;t<tries;t++){
+    let g=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<0.58?1:0));
+    // smooth once to make blobby pictures
+    g=g.map((row,r)=>row.map((v,c)=>{let s=0,m=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&cc>=0&&rr<n&&cc<n){s+=g[rr][cc];m++}}return s/m>=0.5?1:0}));
+    const tot=g.flat().filter(Boolean).length;
+    if(tot<n*n*0.4||tot>n*n*0.68)continue;
+    if(g.filter(r=>r.every(Boolean)).length>1||g.filter(r=>r.every(v=>!v)).length>0)continue;
+    if(Array.from({length:n},(_,c)=>g.every(r=>r[c])).filter(Boolean).length>1)continue;
+    const u=pxUnknown(g,n);
+    if(!best||u<best.u)best={g,u};
+    if(u===0)break;
+  }
+  const g=best.g,cc=[];for(let c=0;c<n;c++)cc.push(pxClue(g.map(r=>r[c])));
+  return {n,sol:g.flat(),v:new Array(n*n).fill(0),rc:g.map(pxClue),cc,mode:'fill'};
+}
+let px=null,pxPaint=null;
+function pxDone(tAs){
+  const F=x=>x===1||(tAs&&x===3);
+  const n=px.n,rows=[],cols=[];
+  for(let r=0;r<n;r++){rows.push(JSON.stringify(pxClue(px.v.slice(r*n,r*n+n).map(x=>F(x)?1:0))))}
+  for(let c=0;c<n;c++){const col=[];for(let r=0;r<n;r++)col.push(F(px.v[r*n+c])?1:0);cols.push(JSON.stringify(pxClue(col)))}
+  return {rows:rows.map((s,r)=>s===JSON.stringify(px.rc[r])),cols:cols.map((s,c)=>s===JSON.stringify(px.cc[c]))};
+}
+function picrossView(){
+  if(!px){view='games';return render()}
+  startTimer('picross',px);
+  const n=px.n,d=pxDone();
+  let h=`<div></div>`+px.cc.map((c,i)=>`<div class="pxcc ${d.cols[i]?'ok':''}">${c.map(x=>`<i>${x}</i>`).join('')}</div>`).join('');
+  for(let r=0;r<n;r++){
+    h+=`<div class="pxrc ${d.rows[r]?'ok':''}">${px.rc[r].map(x=>`<i>${x}</i>`).join('')}</div>`;
+    for(let c=0;c<n;c++){const v=px.v[r*n+c];h+=`<div class="pxc ${v===1?'f':v===2?'m':v===3?'t':''} ${c%5===4&&c<n-1?'r5':''} ${r%5===4&&r<n-1?'b5':''}" data-i="${r*n+c}">${v===2?'✕':''}</div>`}
+  }
+  paint(`<h1><span>🖼️ ピクロス <span class="tag">レベル ${px.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('picross',px);view='games';render()">← やめる</button></h1>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(px.secs)}</span><span>${n}×${n} ・ 💡 ${px.hints}回</span></div><div class="pxg" id="pxg" style="grid-template-columns:auto repeat(${n},1fr);--n:${n}">${h}</div>
+<div class="gact"><button class="ghost ${px.mode==='fill'?'on':''}" onclick="px.mode='fill';picrossView()">■ ぬる</button><button class="ghost ${px.mode==='temp'?'on':''}" onclick="px.mode='temp';picrossView()">▨ 仮ぬり</button><button class="ghost ${px.mode==='mark'?'on':''}" onclick="px.mode='mark';picrossView()">✕ ✖印</button></div>
+<div class="gact"><button class="ghost" onclick="pxHint()">💡 ヒント</button><button class="ghost" onclick="pxReset()">やりなおし</button>${px.v.includes(3)?'<button class="ghost on" onclick="pxConfirmT()">✅ 仮を確定</button><button class="ghost" onclick="pxClearT()">🗑 仮を消す</button>':''}</div>
+<div class="sub">タップ、またはなぞって ぬれます。数字は「つづけてぬるマスの数」です。「仮ぬり」(青)は まちがってもOK。あとで まとめて確定か消去できます。「✖印」は ぬらないマスの目印です。</div></div>`,true);
+  const g=document.getElementById('pxg');
+  g.addEventListener('pointerdown',e=>{const c=e.target.closest('.pxc');if(!c)return;e.preventDefault();const i=+c.dataset.i,t=px.mode==='fill'?1:px.mode==='temp'?3:2;pxPaint=px.v[i]===t?0:t;pxApply(i)});
+  g.addEventListener('pointermove',e=>{if(pxPaint===null)return;const el=document.elementFromPoint(e.clientX,e.clientY),c=el&&el.closest&&el.closest('.pxc');if(c)pxApply(+c.dataset.i)});
+}
+if(!window._pxUp){window._pxUp=1;window.addEventListener('pointerup',()=>{if(pxPaint!==null&&view==='picross'){pxPaint=null;gpSet('picross',px);pxCheck()}else pxPaint=null})}
+function pxApply(i){
+  if(px.v[i]===pxPaint)return;px.v[i]=pxPaint;
+  const el=document.querySelector('.pxc[data-i="'+i+'"]');if(el){el.classList.remove('f','m','t');if(pxPaint===1)el.classList.add('f');else if(pxPaint===2)el.classList.add('m');else if(pxPaint===3)el.classList.add('t');el.textContent=pxPaint===2?'✕':''}
+}
+function pxCheck(){
+  const d=pxDone();
+  if(d.rows.every(Boolean)&&d.cols.every(Boolean)){
+    const n=px.n,pic=`<div class="card" style="text-align:center"><div class="sub">できあがった絵</div><div class="pxg done" style="grid-template-columns:repeat(${n},1fr);--n:${n}">${px.v.map(v=>`<div class="pxc ${v===1?'f':''}"></div>`).join('')}</div></div>`;
+    gFinish('picross',px,pic);return;
+  }
+  const d2=pxDone(true);
+  if(px.v.includes(3)&&d2.rows.every(Boolean)&&d2.cols.every(Boolean))toast('できてるよ!「仮を確定」するとクリア!');
+  picrossView();
+}
+function pxHint(){
+  const un=[];px.v.forEach((v,i)=>{if((px.sol[i]===1?1:0)!==(v===1?1:0)||(px.sol[i]===0&&v===0&&false))un.push(i)});
+  if(!un.length){toast('もうすぐ完成!');return}
+  const i=un[Math.floor(Math.random()*un.length)];
+  px.v[i]=px.sol[i]===1?1:2;px.hints++;gpSet('picross',px);pxCheck();
+}
+function pxConfirmT(){px.v=px.v.map(v=>v===3?1:v);gpSet('picross',px);pxCheck()}
+function pxClearT(){px.v=px.v.map(v=>v===3?0:v);gpSet('picross',px);picrossView()}
+function pxReset(){if(!confirm('はじめからやりなおしますか?'))return;px.v.fill(0);gpSet('picross',px);picrossView()}
+
+/* ===== Crossword ===== */
+function cwPool(maxLen){
+  const seen=new Set(),pr=[],rest=[];
+  const add=(w,ja,list)=>{w=String(w||'').toLowerCase();if(!/^[a-z]+$/.test(w)||w.length<3||w.length>maxLen||seen.has(w)||!ja)return;seen.add(w);list.push({w,ja})};
+  mistakes.filter(m=>!m.mastered).forEach(m=>add(m.word,m.meaning_ja,pr));
+  Object.values(BANK).forEach(a=>a.forEach(x=>add(x[0],x[1],rest)));
+  Object.keys(DICT).forEach(k=>add(k,DICT[k].ja,rest));
+  return {pr:shuffle(pr),rest:shuffle(rest)};
+}
+function cwLayout(words,N,maxW){
+  const g=Array.from({length:N},()=>new Array(N).fill('')),dm=Array.from({length:N},()=>new Array(N).fill(0)),placed=[];
+  const can=(w,r,c,across)=>{
+    const dr=across?0:1,dc=across?1:0,L=w.length,bit=across?1:2;
+    if(r<0||c<0||r+dr*(L-1)>=N||c+dc*(L-1)>=N)return -1;
+    const br=r-dr,bc=c-dc,ar=r+dr*L,ac=c+dc*L;
+    if(br>=0&&bc>=0&&g[br][bc])return -1;
+    if(ar<N&&ac<N&&g[ar][ac])return -1;
+    let cross=0;
+    for(let k=0;k<L;k++){
+      const rr=r+dr*k,cc=c+dc*k,cur=g[rr][cc];
+      if(cur){if(cur!==w[k]||(dm[rr][cc]&bit))return -1;cross++}
+      else{
+        const a=rr+dc,b=cc+dr,a2=rr-dc,b2=cc-dr;
+        if(a<N&&b<N&&g[a][b])return -1;
+        if(a2>=0&&b2>=0&&g[a2][b2])return -1;
+      }
+    }
+    return cross;
+  };
+  const put=(o,r,c,across)=>{const dr=across?0:1,dc=across?1:0;for(let k=0;k<o.w.length;k++){g[r+dr*k][c+dc*k]=o.w[k];dm[r+dr*k][c+dc*k]|=across?1:2}placed.push({...o,r,c,across})};
+  const first=words[0];put(first,Math.floor(N/2),Math.floor((N-first.w.length)/2),true);
+  for(let pass=0;pass<2;pass++)for(let wi=1;wi<words.length;wi++){
+    if(placed.length>=maxW)break;
+    const o=words[wi];if(placed.some(p=>p.w===o.w))continue;
+    let opts=[];
+    for(let k=0;k<o.w.length;k++)for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(g[r][c]===o.w[k]){
+      for(const across of [true,false]){
+        const rr=across?r:r-k,cc=across?c-k:c,x=can(o.w,rr,cc,across);
+        if(x>=1)opts.push([x,rr,cc,across]);
+      }
+    }
+    if(opts.length){opts.sort((a,b)=>b[0]-a[0]+(Math.random()-.5));const [,r,c,a]=opts[0];put(o,r,c,a)}
+  }
+  return {g,placed};
+}
+function cwNew(plays){
+  const nW=Math.min(14,5+Math.floor(plays/2)),maxLen=Math.min(10,5+Math.floor(plays/3)),N=15;
+  const {pr,rest}=cwPool(maxLen);
+  let best=null;
+  for(let t=0;t<30;t++){
+    const pick=pr.slice(0,Math.ceil(nW/2));
+    const sp=shuffle(pr),sr=shuffle(rest);
+    const pool=shuffle(sp.slice(0,Math.ceil(nW/2)).concat(sr.slice(0,nW*3)));
+    pool.sort((a,b)=>b.w.length-a.w.length+(Math.random()-.5)*3);
+    const L=cwLayout(pool,N,nW);
+    const cnt=L.placed.length;
+    if(!best||cnt>best.placed.length)best=L;
+    if(cnt>=nW)break;
+  }
+  const g=best.g;let r0=N,r1=-1,c0=N,c1=-1;
+  g.forEach((row,r)=>row.forEach((v,c)=>{if(v){r0=Math.min(r0,r);r1=Math.max(r1,r);c0=Math.min(c0,c);c1=Math.max(c1,c)}}));
+  const words=best.placed.map(p=>({w:p.w,ja:p.ja,r:p.r-r0,c:p.c-c0,across:p.across}));
+  const rows=r1-r0+1,cols=c1-c0+1;
+  const cells=Array.from({length:rows},(_,r)=>Array.from({length:cols},(_,c)=>g[r+r0][c+c0]));
+  words.sort((a,b)=>a.r-b.r||a.c-b.c);
+  let num=0;const nm={};
+  words.forEach(w=>{const k=w.r+','+w.c;if(!nm[k])nm[k]=++num;w.n=nm[k]});
+  return {rows,cols,cells,words,inp:cells.map(r=>r.map(()=>'')),sel:[words[0].r,words[0].c],across:words[0].across,chk:false};
+}
+let cw=null;
+const cwIn=(w,r,c)=>w.across?(r===w.r&&c>=w.c&&c<w.c+w.w.length):(c===w.c&&r>=w.r&&r<w.r+w.w.length);
+const cwWord=(r,c,across)=>cw.words.find(w=>w.across===across&&cwIn(w,r,c));
+function crossView(){
+  if(!cw){view='games';return render()}
+  startTimer('cross',cw);
+  const [sr,sc]=cw.sel,aw=cwWord(sr,sc,cw.across)||cwWord(sr,sc,!cw.across);
+  if(aw)cw.across=aw.across;
+  const starts={};cw.words.forEach(w=>{starts[w.r+','+w.c]=w.n});
+  let h='';
+  for(let r=0;r<cw.rows;r++)for(let c=0;c<cw.cols;c++){
+    const L=cw.cells[r][c];
+    if(!L){h+='<div class="cx off"></div>';continue}
+    const cl=['cx'];
+    if(aw&&cwIn(aw,r,c))cl.push('hw');
+    if(r===sr&&c===sc)cl.push('sel');
+    if(cw.chk&&cw.inp[r][c]&&cw.inp[r][c]!==L)cl.push('bad');
+    h+=`<div class="${cl.join(' ')}" onclick="cwTap(${r},${c})">${starts[r+','+c]?`<b>${starts[r+','+c]}</b>`:''}${cw.inp[r][c].toUpperCase()}</div>`;
+  }
+  const clue=(w)=>`<div class="cl ${aw===w?'on':''}" onclick="cwTap(${w.r},${w.c},${w.across})"><b>${w.n}</b> ${esc(w.ja)} <small>(${w.w.length}文字)</small></div>`;
+  const kb=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,i)=>`<div class="kr">${row.split('').map(k=>`<button onclick="cwKey('${k}')">${k}</button>`).join('')}${i===2?'<button class="kd" onclick="cwKey(\'\')">⌫</button>':''}</div>`).join('');
+  paint(`<h1><span>🔤 クロスワード <span class="tag">レベル ${cw.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('cross',cw);view='games';render()">← やめる</button></h1>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(cw.secs)}</span><span>${cw.words.length}語 ・ 💡 ${cw.hints}回</span></div>
+<div class="cxg" style="grid-template-columns:repeat(${cw.cols},1fr);--n:${cw.cols}">${h}</div>
+<div class="cact">${aw?`<b>${aw.n} ${aw.across?'→ヨコ':'↓タテ'}</b> ${esc(aw.ja)} <small>(${aw.w.length}文字)</small>`:''}</div>
+<div class="kb">${kb}</div>
+<div class="gact"><button class="ghost" onclick="cw.chk=!cw.chk;crossView()">✅ ${cw.chk?'チェックをけす':'まちがいチェック'}</button><button class="ghost" onclick="cwHint()">💡 ヒント(1文字)</button></div></div>
+<div class="card"><div class="h">→ ヨコ</div>${cw.words.filter(w=>w.across).map(clue).join('')||'<div class="sub">なし</div>'}<div class="h" style="margin-top:8px">↓ タテ</div>${cw.words.filter(w=>!w.across).map(clue).join('')||'<div class="sub">なし</div>'}</div>`,true);
+}
+function cwTap(r,c,across){
+  if(across!==undefined){cw.sel=[r,c];cw.across=across}
+  else{
+    const same=cw.sel[0]===r&&cw.sel[1]===c;
+    cw.sel=[r,c];
+    const a=cwWord(r,c,true),d=cwWord(r,c,false);
+    if(same&&a&&d)cw.across=!cw.across;
+    else if(cw.across&&!a&&d)cw.across=false;
+    else if(!cw.across&&!d&&a)cw.across=true;
+  }
+  gpSet('cross',cw);crossView();
+}
+function cwKey(k){
+  const [r,c]=cw.sel;if(!cw.cells[r][c])return;
+  const dr=cw.across?0:1,dc=cw.across?1:0,w=cwWord(r,c,cw.across);
+  if(k===''){
+    if(cw.inp[r][c])cw.inp[r][c]='';
+    else{const pr=r-dr,pc=c-dc;if(pr>=0&&pc>=0&&cw.cells[pr][pc]&&w&&cwIn(w,pr,pc)){cw.sel=[pr,pc];cw.inp[pr][pc]=''}}
+  }else{
+    cw.inp[r][c]=k.toLowerCase();
+    const nr=r+dr,nc=c+dc;if(w&&cwIn(w,nr,nc))cw.sel=[nr,nc];
+  }
+  gpSet('cross',cw);cwCheck();
+}
+if(!window._cwKd){window._cwKd=1;window.addEventListener('keydown',e=>{
+  if(view!=='cross'||!cw||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/^[a-zA-Z]$/.test(e.key)){e.preventDefault();cwKey(e.key)}
+  else if(e.key==='Backspace'){e.preventDefault();cwKey('')}
+})}
+function cwHint(){
+  const [r,c]=cw.sel,L=cw.cells[r][c];if(!L)return;
+  cw.inp[r][c]=L;cw.hints++;gpSet('cross',cw);cwCheck();
+}
+function cwCheck(){
+  if(cw.cells.every((row,r)=>row.every((L,c)=>!L||cw.inp[r][c]===L))){
+    const list=`<div class="card"><div class="h">📚 でてきた単語</div>${cw.words.map(w=>`<div class="cwr"><span><b>${esc(w.w)}</b> <small>${esc(w.ja)}</small></span><button class="ghost" onclick="speak('${esc(w.w)}')">🔊</button></div>`).join('')}</div>`;
+    gFinish('cross',cw,list);return;
+  }
+  crossView();
+}
+
 /* ---------- boot ---------- */
 (async function(){
   try{await load();render()}
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v20</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v24</div></body>
 </html>
