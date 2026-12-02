@@ -14,7 +14,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Segoe UI",sans-serif;background:#f1f5f9;color:#0f172a;-webkit-text-size-adjust:100%}
 #app{max-width:640px;margin:0 auto;padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
-h1{font-size:20px;margin:6px 4px 12px;display:flex;justify-content:space-between;align-items:center}
+h1{flex-wrap:wrap;gap:6px;font-size:20px;margin:6px 4px 12px;display:flex;justify-content:space-between;align-items:center}
 .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .card.ok{background:#ecfdf5;border:1px solid #6ee7b7}
 .card.warn{background:#fff7ed;border:1px solid #fdba74}
@@ -144,6 +144,31 @@ input.ans:focus{outline:none;border-color:#2563eb}
 @media (min-width:780px){.vgrid{grid-template-columns:1fr 1fr}}
 #ptr{position:fixed;left:50%;top:-34px;transform:translateX(-50%);background:#1e293b;color:#fff;font-size:13px;font-weight:700;padding:7px 16px;border-radius:0 0 14px 14px;z-index:70;opacity:0;pointer-events:none;transition:opacity .15s}
 #ptr.pull,#ptr.on{opacity:1}#ptr.on{top:0;transform:translateX(-50%)}
+
+.gcard{display:flex;gap:10px;align-items:center;cursor:pointer;padding:10px 12px}
+.gcard .gm{flex:0 0 46%}.gcard .gt{flex:1}.gcard .gpt{font-size:20px;font-weight:800;color:#b45309;margin:2px 0}
+svg.car{width:100%;height:auto;display:block}
+.gstage{background:#f7f1e4;border:2px solid #d6c9a8;border-radius:12px;padding:6px}
+.gstat{display:flex;justify-content:space-between;font-size:14px;margin:8px 2px 2px;font-weight:600}
+.gtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.gtabs button{flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700;color:#334155;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.gtabs button small{font-size:10px;color:#94a3b8;font-weight:600}
+.gtabs button.on{background:#2563eb;border-color:#2563eb;color:#fff}.gtabs button.on small{color:#dbeafe}
+.grow{display:flex;justify-content:space-between;align-items:center;padding:11px 8px;border-bottom:1px solid #e2e8f0;cursor:pointer}
+.grow .gn small{color:#64748b;margin-left:6px}.grow .gp{font-size:14px;font-weight:700;color:#b45309;white-space:nowrap}
+.grow.on .gp{color:#16a34a}.grow.on{background:#f0fdf4}.grow.sel{background:#eff6ff}
+.buyp{margin-top:10px;padding:10px;border-radius:12px;background:#eff6ff}
+
+svg.car .spin{transform-box:fill-box;transform-origin:center;animation:cspin var(--sp,.5s) linear infinite}
+svg.car .shk{animation:cshk .11s ease-in-out infinite alternate}
+svg.car .fl{transform-box:fill-box;transform-origin:100% 50%;animation:cfl .09s ease-in-out infinite alternate}
+svg.car .pf{animation:cpf 1.1s ease-out infinite}
+svg.car.rev{--sp:.1s;--amp:2.6}svg.car.rev .shk{animation-duration:.06s}
+@keyframes cspin{to{transform:rotate(360deg)}}
+@keyframes cshk{from{transform:translateY(0)}to{transform:translateY(calc(var(--amp,1) * -1px))}}
+@keyframes cfl{from{transform:scale(.78,.9)}to{transform:scale(1.15,1.12)}}
+@keyframes cpf{from{transform:translateX(0);opacity:.9}to{transform:translateX(-16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){svg.car *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -255,7 +280,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v12';
+const VER='v15';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -495,13 +520,19 @@ async function save(table,rows,conflict){
 }
 
 /* ---------- state ---------- */
-let sessions=[],mistakes=[],view='home',calY,calM,calSel=null,showAll=false,reveal={},rv=null,timer=null;
+let rew=null,sessions=[],mistakes=[],view='home',calY,calM,calSel=null,showAll=false,reveal={},rv=null,timer=null;
 const now=new Date();calY=now.getFullYear();calM=now.getMonth();
 
 async function load(){
   await flushPending();
   sessions=await api('/eng_sessions?select=*&order=started_at.desc');
   mistakes=await api('/eng_mistakes?select=*');
+  try{
+    const pend=ls.get('eng_pending',[]).some(j=>j.table==='eng_rewards');
+    const rr=pend?null:await api('/eng_rewards?select=*&key=eq.garage');
+    rew=normRew(rr&&rr[0]?rr[0].value:ls.get('eng_garage',null));
+  }catch(e){rew=normRew(ls.get('eng_garage',null))}
+  ls.set('eng_garage',rew);
   // pending rows not yet on server: merge locally
   for(const j of ls.get('eng_pending',[])){
     if(j.table==='eng_sessions')j.rows.forEach(r=>{if(!sessions.find(s=>s.day===r.day&&s.kind===r.kind))sessions.unshift(r)});
@@ -573,6 +604,7 @@ function render(keep){
   else if(view==='review')reviewView();
   else if(view==='drill')drillView();
   else if(view==='report')paint(reportHTML());
+  else if(view==='garage')paint(garageHTML(),keep);
 }
 
 function homeHTML(){
@@ -603,7 +635,7 @@ function homeHTML(){
   else if(ri.doneToday)revCard=`<div class="card ok"><div class="h">🔁 復習テスト 今日は完了!</div><div class="sub">次回は ${md(ri.next)} ごろ</div></div>`;
   else if(ri.act.length===0)revCard=`<div class="card ok"><div class="h">🎉 間違えた単語はすべて覚えました!</div></div>`;
   else revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">次の復習テストは ${md(ri.next)}</div></div>`;
-  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)">↻ 更新</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${todayCard}${vocCard}${revCard}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
+  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${garageCard()}${todayCard}${vocCard}${revCard}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
 }
 
 function calendarHTML(){
@@ -1042,11 +1074,207 @@ document.addEventListener('visibilitychange',()=>{
   },{passive:true});
 })();
 
+
+/* ---------- garage: build your own car with points ---------- */
+const GCATS=[['legend','名車','legend'],['body','ふつうの車','body'],['color','いろ','color'],['livery','カラーリング','livery'],['wheel','ホイール','wheel'],['wing','ウイング','wing'],['light','ライト','light'],['decal','ステッカー','decal'],['top','ルーフ','roof'],['under','下まわり','underglow'],['engine','エンジン','engine'],['sound','サウンド','sound']];
+const GOPT={wing:1,decal:1,top:1,under:1,livery:1,sound:1};
+const GDEF={body:'hatch',color:'white',wheel:'steel',wing:null,light:'head',decal:null,top:null,under:null,engine:'engine',livery:null,sound:null};
+/* [id, English word, 日本語, price] */
+const PARTS={
+ body:[['hatch','hatchback','ハッチバック',0],['sedan','sedan','セダン',300],['suv','SUV','SUV(大きな多目的車)',500],['pickup','pickup truck','ピックアップトラック',600],['sports','sports car','スポーツカー',900],['super','supercar','スーパーカー',1500]],
+ color:[['white','white','しろ',0],['red','red','あか',80],['blue','blue','あお',80],['yellow','yellow','きいろ',80],['green','green','みどり',80],['black','black','くろ',100],['silver','silver','ぎん',100],['orange','orange','オレンジ',100],['pink','pink','ピンク',100],['purple','purple','むらさき',120],['lblue','light blue','みずいろ',120],['lime','lime','ライムグリーン',120],['navy','navy','こんいろ',120],['gold','gold','きん',400]],
+ wheel:[['steel','steel wheel','スチールホイール',0],['alloy','alloy wheel','アルミホイール',200],['sport','sport wheel','スポーツホイール',350],['big','big wheel','大きなホイール',450],['gold','gold wheel','金のホイール',600]],
+ livery:[['panda','panda','パンダ配色(白黒ツートン)',300],['blackroof','black roof','ブラックルーフ',250],['checker','checkered','チェッカー柄',350,['checker','checkered pattern']],['fade','fade','グラデーション',450,['gradient']]],
+ sound:[['horn','horn','クラクション',100],['deep','deep','低音ドロドロ',150,['deep sound']],['whistle','whistle','ターボのヒュー音',200],['scream','scream','高回転のさけび',250],['blowoff','blow-off valve','ブローオフ(プシュッ)',300,['blow off valve','blowoff','blow-off']]],
+ wing:[['spoiler','spoiler','スポイラー',250],['wing','wing','ウイング(翼)',450],['bigwing','big wing','大きなウイング',700]],
+ light:[['head','headlight','ヘッドライト',0],['fog','fog light','フォグランプ',250],['led','LED headlight','LEDヘッドライト',300]],
+ decal:[['stripe','stripe','ストライプ(しま模様)',150],['number','number','ゼッケン番号',200],['flame','flame','ほのお',350]],
+ top:[['antenna','antenna','アンテナ',120],['rack','roof rack','ルーフラック',250],['bar','light bar','ライトバー',400]],
+ under:[['neon','neon','ネオン',500]],
+ legend:[['ae86','AE86','トヨタ スプリンター トレノ(ハチロク)',700],['civic','Civic','ホンダ シビック(EG6)',800,['Civic EG6']],['silvia','Silvia','日産 シルビア(S15)',1000,['Silvia S15','S15']],['impreza','Impreza','スバル インプレッサ(GC8)',1200],['evo','Lancer Evolution','三菱 ランサーエボリューション',1300,['Lancer Evo','Evo','Evolution']],['celica','Celica','トヨタ セリカ(GT-FOUR)',1400],['r32','Skyline R32','日産 スカイラインGT-R(R32)',1600,['R32','R32 GT-R','Skyline GT-R R32']],['z','Fairlady Z','日産 フェアレディZ(S30)',1700,['Z','S30','S30Z','Fairlady Z S30']],['rx7','RX-7','マツダ RX-7(FD3S)',1800,['RX7','RX-7 FD','FD3S']],['supra','Supra','トヨタ スープラ(A80)',2000,['Supra A80','A80']],['r34','Skyline R34','日産 スカイラインGT-R(R34)',2200,['R34','R34 GT-R','Skyline GT-R R34']],['nsx','NSX','ホンダ NSX',2500],['s2000','S2000','ホンダ S2000(オープンカー)',1400],['p911','911 Turbo','ポルシェ 911ターボ',2800,['911','Porsche 911','Porsche 911 Turbo']]],
+ engine:[['engine','engine','エンジン',0],['turbo','turbo','ターボ',350],['v8','V8 engine','V8エンジン',700],['rotary','rotary engine','ロータリーエンジン',900],['ib6','inline-six engine','直列6気筒エンジン',1100,['inline six engine','inline six','straight-six engine']],['twin','twin turbo','ツインターボ',1400],['jet','jet engine','ジェットエンジン',1800],['rocket','rocket','ロケット',2500]]
+};
+const POWER={engine:50,turbo:80,v8:110,rotary:120,ib6:130,twin:145,jet:170,rocket:220};
+const COLORS={white:'#f4f4f5',red:'#e11d48',blue:'#2563eb',yellow:'#facc15',green:'#16a34a',black:'#27272a',silver:'#cbd5e1',orange:'#f97316',pink:'#f472b6',purple:'#8b5cf6',gold:'#eab308',lblue:'#38bdf8',lime:'#84cc16',navy:'#1e3a8a'};
+const BODY={
+ hatch:{d:'M45,144 L45,116 Q47,103 64,101 L112,97 Q140,61 182,59 L262,59 Q300,61 318,99 L352,105 Q366,109 366,125 L366,144 Z',w:['M126,97 Q148,69 182,67 L206,67 L206,97 Z','M214,67 L260,67 Q288,69 302,97 L214,97 Z'],rx:112,fx:300,fr:366,ly:121,rr:45,rt:[56,101],rf:[150,250,59]},
+ sedan:{d:'M30,144 L30,114 Q32,103 48,101 L96,99 L122,97 Q148,61 190,59 L250,59 Q292,61 316,99 L352,105 Q368,109 368,125 L368,144 Z',w:['M136,97 Q156,69 190,67 L210,67 L210,97 Z','M218,67 L250,67 Q282,69 298,97 L218,97 Z'],rx:105,fx:300,fr:368,ly:121,rr:30,rt:[38,101],rf:[150,250,59]},
+ suv:{d:'M40,144 L40,74 Q42,62 56,62 L250,62 Q284,64 300,92 L350,102 Q366,106 366,128 L366,144 Z',w:['M58,71 L150,71 L150,93 L58,93 Z','M158,71 L250,71 Q272,73 286,93 L158,93 Z'],rx:112,fx:300,fr:366,ly:121,rr:40,rt:[44,62],rf:[70,240,62]},
+ pickup:{d:'M30,144 L30,106 L120,106 L120,96 L136,96 Q150,62 180,60 L250,60 Q290,62 306,98 L350,104 Q366,108 366,128 L366,144 Z',w:['M150,94 Q162,69 182,68 L204,68 L204,94 Z','M212,68 L250,68 Q276,70 290,94 L212,94 Z'],rx:100,fx:300,fr:366,ly:122,rr:30,rt:[36,106],rf:[160,245,60]},
+ sports:{d:'M30,144 L30,124 Q34,114 52,112 L120,106 Q160,72 205,70 L245,70 Q282,74 306,106 L356,114 Q372,120 372,130 L372,144 Z',w:['M150,104 Q172,78 205,77 L232,77 L232,105 Z','M240,77 L252,77 Q276,80 292,105 L240,105 Z'],rx:110,fx:310,fr:372,ly:125,rr:30,rt:[40,112],rf:[170,240,70]},
+ super:{d:'M24,146 L24,130 Q30,122 48,120 L150,110 L270,74 Q300,72 318,92 L362,118 Q378,126 376,138 L376,146 Z',w:['M176,108 L262,82 Q276,82 288,94 L292,106 Z'],rx:118,fx:312,fr:376,ly:128,rr:24,rt:[34,122],rf:[200,262,78]},
+ ae86:{d:'M42,144 L42,114 Q44,104 60,102 L100,98 L132,70 Q140,62 156,62 L232,62 Q258,64 274,90 L338,100 Q362,106 362,124 L362,144 Z',w:['M138,96 L148,72 L196,72 L196,96 Z','M204,72 L232,72 Q252,74 264,96 L204,96 Z'],rx:108,fx:298,fr:362,ly:120,rr:42,rt:[48,102],rf:[156,232,62],x:'<rect x="318" y="98" width="18" height="6" rx="2" fill="#2a2623"/>'},
+ civic:{d:'M50,144 L50,118 Q52,106 68,104 L108,100 Q132,66 168,64 L240,64 Q276,66 296,98 L336,104 Q354,108 354,126 L354,144 Z',w:['M120,100 Q140,74 168,72 L194,72 L194,100 Z','M202,72 L240,72 Q264,74 280,100 L202,100 Z'],rx:106,fx:288,fr:354,ly:121,rr:50,rt:[58,104],rf:[160,240,64]},
+ silvia:{d:'M32,144 L32,116 Q34,106 50,104 L104,100 L130,70 Q140,62 160,62 L236,62 Q268,66 290,96 L348,104 Q368,110 368,126 L368,144 Z',w:['M142,98 L152,70 L204,70 L204,98 Z','M212,70 L236,70 Q258,72 276,98 L212,98 Z'],rx:106,fx:298,fr:368,ly:122,rr:32,rt:[40,104],rf:[160,236,62]},
+ impreza:{d:'M30,144 L30,112 Q32,102 48,100 L96,98 L122,96 Q148,60 190,58 L250,58 Q292,60 316,98 L352,104 Q368,108 368,125 L368,144 Z',w:['M136,96 Q156,68 190,66 L210,66 L210,96 Z','M218,66 L250,66 Q282,68 298,96 L218,96 Z'],rx:105,fx:300,fr:368,ly:121,rr:30,rt:[38,100],rf:[150,250,58],x:'<path d="M322,100 L342,102 L340,107 L324,106 Z" fill="#2a2623"/>'},
+ evo:{d:'M30,144 L30,112 Q32,102 48,100 L96,98 L122,96 Q148,60 190,58 L250,58 Q292,60 316,98 L352,104 Q368,108 368,125 L368,144 Z',w:['M136,96 Q156,68 190,66 L210,66 L210,96 Z','M218,66 L250,66 Q282,68 298,96 L218,96 Z'],rx:105,fx:300,fr:368,ly:121,rr:30,rt:[38,100],rf:[150,250,58],x:'<path d="M318,99 L346,102 L344,108 L320,106 Z" fill="#2a2623"/><path d="M34,100 L34,84 M58,100 L58,84" stroke="#2a2623" stroke-width="3.5" stroke-linecap="round"/><rect x="24" y="76" width="46" height="9" rx="3" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5"/>'},
+ celica:{d:'M36,144 L36,118 Q38,108 54,106 L112,102 Q148,66 196,64 L242,64 Q276,68 296,98 L352,108 Q370,114 370,130 L370,144 Z',w:['M140,100 Q166,72 196,71 L222,71 L222,100 Z','M230,71 L242,71 Q266,74 282,100 L230,100 Z'],rx:108,fx:302,fr:370,ly:123,rr:36,rt:[42,106],rf:[170,240,64],x:'<path d="M326,106 L346,110 L344,114 L328,112 Z" fill="#2a2623"/>'},
+ r32:{d:'M34,144 L34,112 Q36,102 52,100 L108,97 L136,66 Q142,60 156,60 L236,60 Q262,62 278,92 L342,101 Q364,106 364,126 L364,144 Z',w:['M146,95 L154,68 L202,68 L202,95 Z','M210,68 L236,68 Q254,70 266,95 L210,95 Z'],rx:106,fx:296,fr:364,ly:121,rr:34,rt:[40,100],rf:[156,236,60],x:'<path d="M70,128 Q106,114 140,128 M262,128 Q296,114 330,128" fill="none" stroke="#2a2623" stroke-width="2"/>'},
+ z:{d:'M30,144 L30,118 Q32,108 50,106 L118,102 Q170,66 214,66 L246,66 Q276,70 292,98 L356,110 Q380,116 380,130 L380,144 Z',w:['M150,100 Q184,72 214,72 L246,72 L246,100 Z','M254,72 Q274,76 286,98 L254,98 Z'],rx:112,fx:318,fr:380,ly:125,rr:30,rt:[38,106],rf:[190,246,66]},
+ rx7:{d:'M30,146 L30,124 Q34,114 52,112 L112,106 Q150,70 196,68 L240,68 Q276,72 300,100 L346,108 Q372,114 374,130 L374,146 Z',w:['M146,104 Q170,78 200,75 L232,75 L232,104 Z','M240,75 L248,75 Q272,78 290,104 L240,104 Z'],rx:110,fx:310,fr:374,ly:124,rr:30,rt:[38,112],rf:[170,240,68]},
+ supra:{d:'M30,144 L30,118 Q32,108 50,106 L110,102 Q150,66 204,64 L240,64 Q276,68 298,98 L354,108 Q374,114 374,130 L374,144 Z',w:['M138,100 Q164,72 204,71 L222,71 L222,100 Z','M230,71 L242,71 Q268,74 284,100 L230,100 Z'],rx:108,fx:308,fr:374,ly:123,rr:30,rt:[38,106],rf:[180,240,64],x:'<path d="M26,106 L26,90 M46,106 L46,90" stroke="#2a2623" stroke-width="3.5" stroke-linecap="round"/><rect x="16" y="82" width="52" height="9" rx="3" fill="#3f3f46" stroke="#2a2623" stroke-width="2.5"/>'},
+ r34:{d:'M30,144 L30,112 Q32,102 48,100 L104,97 L132,66 Q140,60 156,60 L238,60 Q266,62 284,92 L346,102 Q368,107 368,126 L368,144 Z',w:['M146,95 L154,68 L204,68 L204,95 Z','M212,68 L238,68 Q256,70 270,95 L212,95 Z'],rx:104,fx:300,fr:368,ly:121,rr:30,rt:[38,100],rf:[156,238,60],x:'<path d="M70,128 Q106,114 140,128 M266,128 Q300,114 334,128" fill="none" stroke="#2a2623" stroke-width="2"/>'},
+ nsx:{d:'M26,146 L26,128 Q30,120 48,118 L140,110 Q176,86 214,80 L250,80 Q282,84 304,106 L360,116 Q380,124 378,138 L378,146 Z',w:['M186,104 Q208,86 232,86 L250,86 L250,104 Z','M258,86 Q280,90 296,106 L258,106 Z'],rx:114,fx:314,fr:378,ly:128,rr:26,rt:[34,120],rf:[208,250,80]},
+ s2000:{d:'M34,144 L34,118 Q36,108 54,106 L150,102 Q170,98 186,99 L222,99 L292,102 Q300,104 304,108 L354,114 Q374,120 374,132 L374,144 Z',w:['M222,99 L202,76 L212,76 L246,100 Z'],rx:112,fx:306,fr:374,ly:124,rr:34,rt:[42,106],rf:[180,222,78],x:'<path d="M150,102 Q158,84 174,90 L178,100 Z" fill="#2a2623"/><circle cx="188" cy="88" r="8" fill="#fcd9b6" stroke="#2a2623" stroke-width="2.5"/>'},
+ p911:{d:'M36,144 L36,118 Q38,106 60,104 Q92,100 130,84 Q164,64 204,64 L232,64 Q262,68 284,92 Q300,102 330,108 Q362,114 362,130 L362,144 Z',w:['M140,88 Q168,70 204,70 L222,70 L222,94 L148,96 Z','M230,70 Q256,74 272,96 L230,96 Z'],rx:108,fx:296,fr:362,ly:124,rr:36,rt:[44,104],rf:[170,232,64]}
+};
+const WHEELS={steel:{r:26,rim:'#9ca3af',sp:0},alloy:{r:26,rim:'#e5e7eb',sp:5},sport:{r:26,rim:'#e5e7eb',sp:10},big:{r:31,rim:'#e5e7eb',sp:6},gold:{r:26,rim:'#facc15',sp:6}};
+const FLAME={turbo:[26,'#f97316','#fde047'],rotary:[40,'#fb923c','#fef08a'],ib6:[44,'#f97316','#fde047'],twin:[60,'#38bdf8','#fde047'],v8:[46,'#f97316','#fde047'],jet:[80,'#38bdf8','#fff'],rocket:[96,'#ef4444','#fde047']};
+let _cid=0;
+function carSVG(eq){
+  eq=Object.assign({},GDEF,eq||{});
+  const id='cr'+(++_cid),B=BODY[eq.body]||BODY.hatch,col=COLORS[eq.color]||COLORS.white,ink='#2a2623';
+  const wh=WHEELS[eq.wheel]||WHEELS.steel,r=wh.r,cy=172-r,P=[];
+  const st=`stroke="${ink}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const dark='#3f3f46';
+  P.push(`<defs><clipPath id="${id}b"><path d="${B.d}"/></clipPath><clipPath id="${id}w"><rect x="-100" y="0" width="560" height="145"/></clipPath></defs>`);
+  P.push(`<ellipse cx="205" cy="175" rx="190" ry="7" fill="rgba(0,0,0,.13)"/>`);
+  if(eq.under==='neon')P.push(`<ellipse cx="205" cy="166" rx="180" ry="15" fill="#22d3ee" opacity=".35"/><ellipse cx="205" cy="166" rx="125" ry="8" fill="#e879f9" opacity=".55"/>`);
+  // engine exhaust
+  const ey=B.ly+12;
+  if(FLAME[eq.engine]){const [L,c1,c2]=FLAME[eq.engine];
+    P.push(`<g class="fl"><path d="M${B.rr},${ey-7} Q${B.rr-L*.6},${ey-15} ${B.rr-L},${ey} Q${B.rr-L*.6},${ey+15} ${B.rr},${ey+7} Z" fill="${c1}" ${st} stroke-width="2"/><path d="M${B.rr},${ey-4} Q${B.rr-L*.4},${ey-8} ${B.rr-L*.62},${ey} Q${B.rr-L*.4},${ey+8} ${B.rr},${ey+4} Z" fill="${c2}"/></g>`);
+  }else P.push(`<g class="pf"><circle cx="${B.rr-10}" cy="${ey-2}" r="7" fill="#cbd5e1" opacity=".8"/><circle cx="${B.rr-24}" cy="${ey-8}" r="10" fill="#cbd5e1" opacity=".6"/><circle cx="${B.rr-42}" cy="${ey-14}" r="12" fill="#cbd5e1" opacity=".4"/></g>`);
+  // wing posts behind? (drawn later)
+  P.push(`<g class="shk"><path d="${B.d}" fill="${col}"/>`);
+  // decals (clipped to body)
+  const f=B.fr,ly=B.ly;
+  if(eq.decal==='stripe'||eq.decal==='flame'||eq.livery){
+    P.push(`<g clip-path="url(#${id}b)">`);
+    const wb=+(B.w[0].match(/L\d+,(\d+) Z/)||[0,97])[1],dk2=eq.color==='black'?'#e5e7eb':'#27272a';
+    if(eq.livery==='panda')P.push(`<rect x="-100" y="${ly-5}" width="560" height="80" fill="${dk2}"/>`);
+    if(eq.livery==='blackroof')P.push(`<rect x="-100" y="0" width="560" height="${wb}" fill="${dk2}"/>`);
+    if(eq.livery==='checker'){for(let i=0;i<48;i++)for(let j=0;j<2;j++)if((i+j)%2===0)P.push(`<rect x="${i*8-20}" y="${ly-2+j*8}" width="8" height="8" fill="${eq.color==='black'?'#e5e7eb':'#111'}"/>`)}
+    if(eq.livery==='fade')P.push(`<defs><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".6" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect x="0" y="40" width="420" height="110" fill="url(#${id}g)"/>`);
+    if(eq.decal==='stripe'){const c2=eq.color==='white'?'#27272a':'#fff';P.push(`<rect x="-100" y="${ly-2}" width="560" height="9" fill="${c2}"/><rect x="-100" y="${ly+10}" width="560" height="3" fill="${c2}"/>`)}
+    else if(eq.decal==='flame')P.push(`<path d="M${f+10},${ly+22} L${f-96},${ly+18} Q${f-70},${ly+8} ${f-88},${ly-6} Q${f-52},${ly+2} ${f-56},${ly-14} Q${f-22},${ly-2} ${f+10},${ly-12} Z" fill="#f97316"/><path d="M${f+10},${ly+22} L${f-60},${ly+19} Q${f-44},${ly+12} ${f-52},${ly+4} Q${f-26},${ly+8} ${f+10},${ly+2} Z" fill="#fde047"/>`);
+    P.push('</g>');
+  }
+  P.push(`<path d="${B.d}" fill="none" ${st}/>`);
+  if(B.x)P.push(B.x);
+  B.w.forEach(w=>P.push(`<path d="${w}" fill="#bfdbfe" ${st} stroke-width="2.5"/>`));
+  if(eq.body!=='super'){const dx=B.w.length>1?210:230;P.push(`<path d="M${dx},${(B.w[0].match(/L\d+,(\d+) Z/)||[0,97])[1]*1+2} L${dx},142" fill="none" stroke="${ink}" stroke-width="2"/><path d="M${dx+12},${ly-4} L${dx+30},${ly-4}" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`)}
+  if(eq.decal==='number')P.push(`<circle cx="${B.w.length>1?262:250}" cy="${ly+4}" r="13" fill="#fff" ${st} stroke-width="2"/><text x="${B.w.length>1?262:250}" y="${ly+10}" text-anchor="middle" font-size="17" font-weight="800" font-family="sans-serif" fill="${ink}">7</text>`);
+  // tail light
+  P.push(`<rect x="${B.rr-3}" y="${ly-8}" width="9" height="14" rx="3" fill="#ef4444" ${st} stroke-width="2"/>`);
+  // head lights
+  if(eq.light==='led')P.push(`<path d="M${f},${ly-8} L${f+44},${ly-24} L${f+44},${ly+16} L${f},${ly+6} Z" fill="rgba(253,224,71,.38)"/>`);
+  if(eq.light==='fog')P.push(`<path d="M${f},${ly+14} L${f+40},${ly+8} L${f+40},${ly+26} L${f},${ly+20} Z" fill="rgba(251,146,60,.4)"/><ellipse cx="${f-8}" cy="${ly+16}" rx="6" ry="4" fill="#fb923c" ${st} stroke-width="2"/>`);
+  P.push(`<ellipse cx="${f-8}" cy="${ly-2}" rx="${eq.light==='led'?11:8}" ry="${eq.light==='led'?7:6}" fill="${eq.light==='led'?'#fff':'#fde68a'}" ${st} stroke-width="2"/>`);
+  // wheels
+  P.push('</g>');
+  [B.rx,B.fx].forEach(x=>{
+    P.push(`<circle cx="${x}" cy="${cy}" r="${r+9}" fill="#f7f1e4" ${st} clip-path="url(#${id}w)"/>`);
+    P.push('<g class="spin">');
+    P.push(`<circle cx="${x}" cy="${cy}" r="${r}" fill="#2f2f33" ${st}/><circle cx="${x}" cy="${cy}" r="${r*.62}" fill="${wh.rim}" ${st} stroke-width="2"/>`);
+    if(wh.sp){for(let i=0;i<wh.sp;i++){const a=i*2*Math.PI/wh.sp;P.push(`<line x1="${x}" y1="${cy}" x2="${(x+Math.cos(a)*r*.6).toFixed(1)}" y2="${(cy+Math.sin(a)*r*.6).toFixed(1)}" stroke="${ink}" stroke-width="${wh.sp>8?1.6:2.6}" stroke-linecap="round"/>`)}P.push(`<circle cx="${x}" cy="${cy}" r="4" fill="${ink}"/>`)}
+    else{P.push(`<circle cx="${x}" cy="${cy}" r="${r*.3}" fill="#6b7280" ${st} stroke-width="2"/>`);for(let i=0;i<4;i++){const a=i*Math.PI/2+.8;P.push(`<circle cx="${(x+Math.cos(a)*r*.42).toFixed(1)}" cy="${(cy+Math.sin(a)*r*.42).toFixed(1)}" r="2" fill="${ink}"/>`)}}
+    P.push('</g>');
+  });
+  P.push('<g class="shk">');
+  // roof items
+  const [r1,r2,ry]=B.rf;
+  if(eq.top==='rack')P.push(`<path d="M${r1+8},${ry} L${r1+8},${ry-9} M${r2-8},${ry} L${r2-8},${ry-9} M${r1+2},${ry-9} L${r2-2},${ry-9}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><path d="M${r1+(r2-r1)*.35},${ry-9} L${r1+(r2-r1)*.35},${ry-13} M${r1+(r2-r1)*.65},${ry-9} L${r1+(r2-r1)*.65},${ry-13}" stroke="${ink}" stroke-width="3"/>`);
+  if(eq.top==='antenna')P.push(`<path d="M${r1+6},${ry} L${r1-2},${ry-36}" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/><circle cx="${r1-2}" cy="${ry-38}" r="3.5" fill="#ef4444" ${st} stroke-width="1.5"/>`);
+  if(eq.top==='bar'){const m=(r1+r2)/2;P.push(`<rect x="${m-28}" y="${ry-11}" width="28" height="11" rx="3" fill="#ef4444" ${st} stroke-width="2"/><rect x="${m}" y="${ry-11}" width="28" height="11" rx="3" fill="#3b82f6" ${st} stroke-width="2"/><circle cx="${m-14}" cy="${ry-16}" r="5" fill="#fecaca" opacity=".7"/><circle cx="${m+14}" cy="${ry-16}" r="5" fill="#bfdbfe" opacity=".7"/>`)}
+  // wings
+  const [wx,wy]=B.rt;
+  if(eq.wing==='spoiler')P.push(`<path d="M${wx},${wy} L${wx-3},${wy-16} L${wx+30},${wy-16} L${wx+28},${wy-11} L${wx+8},${wy-11} L${wx+7},${wy} Z" fill="${dark}" ${st} stroke-width="2.5"/>`);
+  if(eq.wing==='wing')P.push(`<path d="M${wx+8},${wy} L${wx+8},${wy-26} M${wx+24},${wy} L${wx+24},${wy-26}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><rect x="${wx-6}" y="${wy-35}" width="52" height="9" rx="3" fill="${dark}" ${st} stroke-width="2.5"/>`);
+  if(eq.wing==='bigwing')P.push(`<path d="M${wx+10},${wy} L${wx+10},${wy-42} M${wx+30},${wy} L${wx+30},${wy-42}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><rect x="${wx-12}" y="${wy-54}" width="76" height="11" rx="3" fill="${dark}" ${st} stroke-width="2.5"/><rect x="${wx-12}" y="${wy-62}" width="6" height="26" rx="2" fill="${col}" ${st} stroke-width="2"/><rect x="${wx+58}" y="${wy-62}" width="6" height="26" rx="2" fill="${col}" ${st} stroke-width="2"/>`);
+  P.push('</g>');
+  const pw=gPower(eq);
+  return `<svg class="car" viewBox="-100 0 520 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="car" style="--sp:${(0.62-pw/480).toFixed(2)}s;--amp:${(0.6+pw/140).toFixed(1)}">${P.join('')}</svg>`;
+}
+const gSlot=c=>c==='legend'?'body':c;
+const gAll=()=>GCATS.flatMap(([c])=>PARTS[c].map(p=>[c,...p]));
+const gOwned=(c,id)=>rew.owned.includes(c+':'+id)||PARTS[c].some(p=>p[0]===id&&p[3]===0)||(c==='legend'&&rew.owned.includes('legend:'+id));
+const gPts=()=>Math.max(0,totalXp()-rew.spent);
+const gPower=eq=>POWER[eq.engine||'engine']+({alloy:5,sport:15,big:10,gold:20}[eq.wheel]||0)+({spoiler:5,wing:10,bigwing:20}[eq.wing]||0);
+function normRew(v){const r=Object.assign({spent:0,owned:[],eq:{},seenLv:1},v||{});r.eq=Object.assign({},GDEF,r.eq);if(!Array.isArray(r.owned))r.owned=[];return r}
+function saveRew(){ls.set('eng_garage',rew);save('eng_rewards',[{key:'garage',value:rew,updated_at:new Date().toISOString()}],'key')}
+let gcat='body',gpv=null,gfail=0;
+const gHint=w=>w[0]+' '+w.slice(1).split('').map(c=>c===' '?' ':'_').join(' ');
+const gNorm=s=>String(s||'').toLowerCase().replace(/[\s\-_.]/g,'');
+function garageCard(){
+  const l=lvOf(totalXp());
+  return `<div class="card gcard" onclick="view='garage';gpv=null;render()"><div class="gm">${carSVG(rew.eq)}</div><div class="gt"><div class="h">🚗 マイカー・ガレージ</div><div class="gpt">💰 ${gPts()} pt</div><div class="sub">XPがポイントに。パーツを英語で書いて買って、自分の車を作ろう!</div></div></div>`;
+}
+function garageHTML(){
+  const eq=Object.assign({},rew.eq);
+  if(gpv)eq[gSlot(gpv.c)]=gpv.id;
+  const own=gAll().filter(([c,id])=>gOwned(c,id)).length,tot=gAll().length;
+  const tabs=GCATS.map(([c,ja,en])=>`<button class="${c===gcat?'on':''}" onclick="gcat='${c}';gpv=null;gfail=0;render(true)">${ja}<small>${en}</small></button>`).join('');
+  let rows=GOPT[gcat]?`<div class="grow ${!rew.eq[gcat]&&!gpv?'on':''}" onclick="gPick('none')"><span class="gn"><b>なし</b></span><span class="gp">${!rew.eq[gcat]?'✓ つけてる':''}</span></div>`:'';
+  rows+=PARTS[gcat].map(([id,w,ja,p])=>{
+    const o=gOwned(gcat,id),on=rew.eq[gSlot(gcat)]===id&&!(gpv&&gpv.c===gcat);
+    const sel=gpv&&gpv.c===gcat&&gpv.id===id;
+    return `<div class="grow ${on?'on':''} ${sel?'sel':''}" onclick="gPick('${id}')"><span class="gn"><b>${esc(w)}</b> <small>${esc(ja)}</small></span><span class="gp">${on?'✓ つけてる':o?'もってる':'💰 '+p}</span></div>`;
+  }).join('');
+  let buy='';
+  if(gpv){
+    const it=PARTS[gpv.c].find(p=>p[0]===gpv.id),short=it[3]-gPts();
+    buy=`<div class="buyp"><div>「<b>${esc(it[2])}</b>」を英語で書いて買おう(ためし中!)</div><input class="ans" id="gbuy" ${INP} placeholder="${esc(gHint(it[1]))}" onkeydown="if(event.key==='Enter'){event.preventDefault();gBuy()}"><div class="sub" id="gmsg">${short>0?`あと ${short} pt ためると買えます(💰 ${gPts()}/${it[3]})`:`💰 ${it[3]} pt で買います(のこり ${gPts()-it[3]} pt)`}</div><button class="btn green" onclick="gBuy()" ${short>0?'disabled':''}>🛒 買う</button> <button class="btn sec" onclick="gpv=null;render(true)">やめる</button></div>`;
+  }
+  return `<h1><span>🚗 ガレージ</span><button class="ghost" onclick="view='home';gpv=null;render()">← もどる</button></h1>
+<div class="card"><div class="gstage" onclick="rev()">${carSVG(eq)}</div><button class="btn sec" onclick="rev()">🔊 エンジンをふかす!</button><div class="gstat"><span>💰 <b>${gPts()}</b> pt</span><span>⚡ Power <b>${gPower(eq)}</b></span><span>🧩 ${own}/${tot}</span></div><div class="sub">XPをためるとポイントが増えます。ポイントを使ってもレベルは下がりません。</div></div>
+<div class="card"><div class="gtabs">${tabs}</div><div class="glist">${rows}</div>${buy}</div>`;
+}
+
+const REVHZ={engine:55,turbo:60,v8:42,rotary:78,ib6:58,twin:62,jet:95,rocket:50};
+function rev(snd){
+  const sd=snd!==undefined?snd:rew.eq.sound;
+  const sv=document.querySelector('.gstage svg.car');
+  if(sv){sv.classList.add('rev');clearTimeout(rev.t);rev.t=setTimeout(()=>sv.classList.remove('rev'),sd==='horn'?700:1800)}
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    rev.c=rev.c||new AC();const c=rev.c;if(c.state==='suspended')c.resume();
+    const t=c.currentTime;
+    if(sd==='horn'){const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.02);g.gain.setValueAtTime(.12,t+.45);g.gain.exponentialRampToValueAtTime(.0001,t+.6);g.connect(c.destination);
+      [440,554].forEach(fq=>{const o=c.createOscillator();o.type='square';o.frequency.value=fq;o.connect(g);o.start(t);o.stop(t+.65)});return}
+    const eqn=rew.eq.engine||'engine',pw=gPower(rew.eq);
+    let base=REVHZ[eqn]||55,top=4.5,cut=600+pw*5,ty=['sawtooth','square'];
+    if(sd==='deep'){base*=.6;top=3.5;cut=420}
+    if(sd==='scream'){base*=1.8;top=6.5;cut=3500;ty=['sawtooth','triangle']}
+    const g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+1.75);
+    f.connect(g);g.connect(c.destination);
+    ty.forEach((tp,i)=>{const m=i?.5:1,o=c.createOscillator();o.type=tp;
+      o.frequency.setValueAtTime(base*m,t);o.frequency.exponentialRampToValueAtTime(base*m*top,t+.9);o.frequency.exponentialRampToValueAtTime(base*m*1.4,t+1.7);
+      o.connect(f);o.start(t);o.stop(t+1.8)});
+    if(sd==='whistle'){const o=c.createOscillator(),g2=c.createGain();o.type='sine';o.frequency.setValueAtTime(1200,t);o.frequency.exponentialRampToValueAtTime(3800,t+.9);o.frequency.exponentialRampToValueAtTime(2000,t+1.7);
+      g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.05,t+.3);g2.gain.exponentialRampToValueAtTime(.0001,t+1.75);o.connect(g2);g2.connect(c.destination);o.start(t);o.stop(t+1.8)}
+    if(sd==='blowoff'){const n=c.sampleRate*.4,buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+      const src=c.createBufferSource();src.buffer=buf;const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;const g3=c.createGain();
+      g3.gain.setValueAtTime(.0001,t+1.7);g3.gain.exponentialRampToValueAtTime(.3,t+1.74);g3.gain.exponentialRampToValueAtTime(.0001,t+2.1);src.connect(hp);hp.connect(g3);g3.connect(c.destination);src.start(t+1.7);src.stop(t+2.15)}
+  }catch(e){}
+}
+function gPick(id){
+  if(gcat==='sound')rev(id==='none'?null:id);
+  if(id==='none'){rew.eq[gcat]=null;gpv=null;saveRew();return render(true)}
+  if(gOwned(gcat,id)){rew.eq[gSlot(gcat)]=id;gpv=null;saveRew();return render(true)}
+  gpv={c:gcat,id};gfail=0;render(true);
+  setTimeout(()=>{const e=document.getElementById('gbuy');if(e)e.scrollIntoView({block:'nearest'})},50);
+}
+function gBuy(){
+  if(!gpv)return;
+  const it=PARTS[gpv.c].find(p=>p[0]===gpv.id),inp=document.getElementById('gbuy'),m=document.getElementById('gmsg');
+  if(gPts()<it[3])return;
+  if([it[1],...(it[4]||[])].some(a=>gNorm(a)===gNorm(inp.value))){
+    rew.spent+=it[3];rew.owned.push(gpv.c+':'+gpv.id);rew.eq[gSlot(gpv.c)]=gpv.id;
+    const w=it[1];gpv=null;saveRew();confetti();toast('🎉 '+w+' ゲット! ('+it[2]+')');render(true);
+  }else{
+    gfail++;
+    m.textContent=gfail>=3?'ざんねん… 正しいつづりは「'+it[1]+'」。見ながら書いてみよう!':'おしい! もう一度。ヒント: '+gHint(it[1]);
+    m.style.color='#b45309';
+  }
+}
+
 /* ---------- boot ---------- */
 (async function(){
   try{await load();render()}
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v12</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v15</div></body>
 </html>
