@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v24';
+const VER='v25';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -670,9 +670,16 @@ function calendarHTML(){
   }
   return `<div class="card"><div class="cal-h"><button class="ghost" onclick="calMove(-1)">‹</button><b>${calY}年${calM+1}月 ・ ★${sessions.filter(s=>s.kind==='daily'&&s.day.startsWith(calY+'-'+pad(calM+1))).length}個</b><button class="ghost" onclick="calMove(1)">›</button></div><div class="grid">${cells}</div>${detail}</div>`;
 }
+function recItems(s){
+  const d=s.detail||{};
+  const its=s.kind==='review'?d.items:(s.kind==='vocab'&&d.answers&&d.answers.every(a=>a.w)?d.answers.map(a=>({w:a.w,ja:'',ok:a.ok})):null);
+  if(!its||!its.length)return s.kind==='review'?'<div class="sub" style="margin-top:4px">(この回は単語の詳細が記録されていません)</div>':'';
+  const bad=its.filter(x=>!x.ok).length;
+  return `<details style="margin-top:4px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">単語を見る(${bad?'❌'+bad+'個':'全問正解'})</summary>${its.slice().sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)).map(x=>`<div class="wrow" style="padding:4px 0"><div class="wja">${x.ok?'⭕':'❌'} <b>${esc(x.w)}</b> ${spk(x.w)}${x.ja?`<div class="wen">${esc(x.ja)}</div>`:''}</div></div>`).join('')}</details>`;
+}
 function recRow(s){
   const label=s.kind==='daily'?`📖 読解 No.${s.passage_id}`:s.kind==='vocab'?'📝 英単語練習':'🔁 復習テスト';
-  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div></div><div><b>${s.score}/${s.total}</b></div></div>`;
+  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div>${recItems(s)}</div><div><b>${s.score}/${s.total}</b></div></div>`;
 }
 function recentHTML(){
   const rs=sessions.slice().sort((a,b)=>a.started_at<b.started_at?1:-1).slice(0,6);
@@ -943,7 +950,7 @@ async function finishReview(){
   rows.forEach(setMistake);
   let sess=null;
   if(rv.mode==='scheduled'){
-    sess={day:t,kind:'review',passage_id:null,started_at:rv.startedAt,finished_at:finishedAt,score,total:rv.total,detail:{combo:rv.best}};
+    sess={day:t,kind:'review',passage_id:null,started_at:rv.startedAt,finished_at:finishedAt,score,total:rv.total,detail:{combo:rv.best,items:rv.items.map(x=>({w:x.m.word,ja:x.m.meaning_ja,ok:!!x.first}))}};
     setSession(sess);
   }
   const wrong=rv.items.filter(x=>!x.first),startedAt=rv.startedAt,total=rv.total,best=rv.best;rv=null;
@@ -1501,5 +1508,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v24</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v25</div></body>
 </html>
