@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v26';
+const VER='v27';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -817,6 +817,13 @@ const vKey=()=>'eng_vprog_'+today();
 function vocabPassageId(){const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');return dd?dd.passage_id:nextPassageId()}
 const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const blankOut=(s,form)=>s.replace(new RegExp('\\b'+reEsc(form)+'\\b','gi'),'＿＿＿＿');
+const VQ_KNOWN=6;
+function knownWords(){
+  const ok=new Set(),act=new Set(activeWords().map(m=>m.word));
+  sessions.forEach(x=>{if(x.kind==='vocab'&&x.detail&&x.detail.answers)x.detail.answers.forEach(a=>{if(a.w&&a.ok)ok.add(a.w)})});
+  mistakes.forEach(m=>{if(m.mastered)ok.add(m.word)});
+  return [...ok].filter(w=>!act.has(w));
+}
 function buildVocab(pid){
   const qs=[],used=new Set();
   const pw=shuffle((VPW[pid]||[]).slice()).slice(0,VQ_PASSAGE);
@@ -825,14 +832,27 @@ function buildVocab(pid){
     used.add(x.w);
     qs.push({w:x.w,a:[x.w,...baseForms(x.w)],ja:e.ja,s:blankOut(x.s,x.w),full:x.s,src:'p'});
   }
-  const pool=shuffle((BANK[pid]||[]).slice()).concat(shuffle((BANK[(pid%30)+1]||[]).slice()));
+  /* 既に正解できた単語をたまに混ぜる(自信につなげる) */
+  const kn=new Set(knownWords());
+  if(kn.size){
+    const all=[];Object.keys(BANK).forEach(k=>(BANK[k]||[]).forEach(b=>{if(kn.has(b[0]))all.push(b)}));
+    let n=0;
+    for(const b of shuffle(all)){
+      if(n>=VQ_KNOWN)break;
+      const [w,ja,sent,form]=b;if(used.has(w))continue;used.add(w);n++;
+      qs.push({w,a:form?[w,form.toLowerCase()]:[w],ja,s:blankOut(sent,form||w),full:sent,src:'b',hint:!!form,known:1});
+    }
+  }
+  /* 通常の問題は、短くて取り組みやすい単語がやや多めになるように選ぶ */
+  const pool=shuffle((BANK[pid]||[]).slice()).concat(shuffle((BANK[(pid%30)+1]||[]).slice())).map(b=>[b,b[0].length+Math.random()*5]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
   for(const b of pool){
     if(qs.length>=VQ_TOTAL)break;
     const [w,ja,sent,form]=b;
     if(used.has(w))continue;used.add(w);
     qs.push({w,a:form?[w,form.toLowerCase()]:[w],ja,s:blankOut(sent,form||w),full:sent,src:'b',hint:!!form});
   }
-  return shuffle(qs);
+  /* 最初はやさしめ、だんだん難しく */
+  return qs.map(q=>[q,q.w.length+Math.random()*4-(q.known?3:0)]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
 }
 function startVocab(){
   if(reviewBlocked('eng_vprog_'+today())){render();return}
@@ -1519,5 +1539,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v26</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v27</div></body>
 </html>
