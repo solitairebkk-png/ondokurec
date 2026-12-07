@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v30';
+const VER='v31';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1243,7 +1243,7 @@ function gStart(g){
 }
 function gFinish(g,st,extra){
   clearInterval(gtimer);
-  games.hist.push({d:today(),g,s:st.secs,l:st.lv,h:st.hints||0});saveGames();ls.del('eng_gp_'+g);
+  games.hist.push({d:today(),g,s:st.secs,l:st.lv,h:st.hints||0,...(st.art?{a:st.art}:{})});saveGames();ls.del('eng_gp_'+g);
   lastGame={g,secs:st.secs,lv:st.lv,hints:st.hints||0,extra:extra||''};
   confetti();view='gdone';render();
 }
@@ -1393,8 +1393,22 @@ function pxUnknown(g,n){
   }
   let u=0;for(const r of k)for(const v of r)if(v<0)u++;return u;
 }
+const PXART=[{"id":"heart5","jp":"ハート","en":"heart","c":"#ef4444","n":5,"r":[".#.#.","#####","#####",".###.","..#.."]},{"id":"tree5","jp":"もみの木","en":"tree","c":"#16a34a","n":5,"r":["..#..",".###.","#####","..#..","..#.."]},{"id":"star5","jp":"ほし","en":"star","c":"#f59e0b","n":5,"r":["..#..","..#..","#####",".###.",".#.#."]},{"id":"house5","jp":"いえ","en":"house","c":"#b45309","n":5,"r":["..#..",".###.","#####","##.##","##.##"]},{"id":"diamond5","jp":"ダイヤ","en":"diamond","c":"#0ea5e9","n":5,"r":["..#..",".###.","#####",".###.","..#.."]},{"id":"cat6","jp":"ねこ","en":"cat","c":"#f97316","n":6,"r":["#....#","##..##","######","#.##.#","######",".####."]},{"id":"mushroom6","jp":"きのこ","en":"mushroom","c":"#dc2626","n":6,"r":[".####.","######","##..##","..##..","..##..","..##.."]},{"id":"apple6","jp":"りんご","en":"apple","c":"#ef4444","n":6,"r":["..#...",".####.","######","######",".####.","..##.."]},{"id":"sailboat6","jp":"ヨット","en":"sailboat","c":"#2563eb","n":6,"r":["..#...","..##..","..###.","#####.","######",".####."]},{"id":"fish6","jp":"さかな","en":"fish","c":"#0ea5e9","n":6,"r":["..##..","#####.","#.####","######","#####.","..##.."]},{"id":"rocket7","jp":"ロケット","en":"rocket","c":"#6366f1","n":7,"r":["...#...","..###..","..###..",".#####.",".#####.","#.###.#","...#..."]},{"id":"ice_cream7","jp":"アイス","en":"ice cream","c":"#ec4899","n":7,"r":[".#####.","#######","#######",".#####.","..###..","...#...","...#..."]},{"id":"flower7","jp":"はな","en":"flower","c":"#e11d48","n":7,"r":["..#.#..",".#####.","..###..",".#####.","..#.#..","...#...","...#..."]},{"id":"house7","jp":"いえ","en":"house","c":"#b45309","n":7,"r":["...#...","..###..",".#####.","#######",".##.##.",".##.##.",".##.##."]},{"id":"rabbit8","jp":"うさぎ","en":"rabbit","c":"#a78bfa","n":8,"r":[".#....#.",".#....#.",".#....#.",".######.","##.##.##","########",".######.","..####.."]},{"id":"castle8","jp":"おしろ","en":"castle","c":"#64748b","n":8,"r":["#.#..#.#","########","########",".######.",".##..##.",".##..##.","########","########"]},{"id":"big_star8","jp":"ほし","en":"big star","c":"#f59e0b","n":8,"r":["...##...","...##...","########",".######.","..####..","..####..",".##..##.","##....##"]},{"id":"penguin9","jp":"ペンギン","en":"penguin","c":"#0f172a","n":9,"r":["...###...","..#####..","..#.#.#..","..#####..",".#######.","#.#####.#","#.#####.#","..#####..","...#.#..."]},{"id":"robot9","jp":"ロボット","en":"robot","c":"#64748b","n":9,"r":["....#....","....#....",".#######.",".##.#.##.",".#######.","..#####..","#########","#.#####.#","..##.##.."]},{"id":"octopus9","jp":"たこ","en":"octopus","c":"#ec4899","n":9,"r":["..#####..",".#######.","#########","##.###.##","#########","#########","#.#.#.#.#","#.#.#.#.#","#.#.#.#.#"]},{"id":"big_house10","jp":"おうち","en":"big house","c":"#b45309","n":10,"r":[".....#....","....###...","...#####..","..#######.",".#########","##########","##.####.##","##.####.##","##.#..#.##","##.#..#.##"]},{"id":"dino10","jp":"きょうりゅう","en":"dino","c":"#16a34a","n":10,"r":["....####..","...######.","...##.###.","...######.","#..##.....","##.#####..","#########.","#########.",".#######..","..##.##..."]},{"id":"big_tree10","jp":"ツリー","en":"big tree","c":"#16a34a","n":10,"r":["....##....","...####...","..######..","...####...","..######..",".########.","....##....","....##....","....##....",".########."]},{"id":"big_heart12","jp":"おおきなハート","en":"big heart","c":"#ef4444","n":12,"r":["............","..###..###..",".####.#####.","############","############","############",".##########.","..########..","...######...","....####....",".....##.....","............"]},{"id":"alien12","jp":"うちゅうじん","en":"alien","c":"#16a34a","n":12,"r":["..#......#..","..##....##..","...######...","..########..",".##.####.##.",".##########.",".##.#..#.##.",".##########.","..########..","...######...",".#.#.##.#.#.","............"]},{"id":"fuji12","jp":"ふじさん","en":"fuji","c":"#2563eb","n":12,"r":["............",".....##.....","....####....","...######...","..########..",".##########.","############","############","............","############","............","............"]}];
+function pxFromArt(want){
+  const sizes=[...new Set(PXART.map(a=>a.n))].sort((a,b)=>a-b);
+  const n=sizes.filter(x=>x<=want).pop()||sizes[0];
+  const pool=PXART.filter(a=>a.n===n);
+  const seen=new Set(games.hist.filter(h=>h.a).map(h=>h.a));
+  const fresh=pool.filter(a=>!seen.has(a.id));
+  const a=(fresh.length?fresh:pool)[Math.floor(Math.random()*(fresh.length?fresh.length:pool.length))];
+  const g=a.r.map(r=>[...r].map(ch=>ch==='#'?1:0));
+  const cc=[];for(let c=0;c<n;c++)cc.push(pxClue(g.map(r=>r[c])));
+  return {n,sol:g.flat(),v:new Array(n*n).fill(0),rc:g.map(pxClue),cc,mode:'fill',art:a.id};
+}
 function pxNew(plays){
-  const n=Math.min(12,5+Math.floor(plays/3));let best=null;
+  const want=Math.min(12,5+Math.floor(plays/3));
+  if(typeof PXART!=='undefined'&&PXART.length)return pxFromArt(want);
+  const n=want;let best=null;
   const tries=n<=8?300:120;
   for(let t=0;t<tries;t++){
     let g=Array.from({length:n},()=>Array.from({length:n},()=>Math.random()<0.58?1:0));
@@ -1445,7 +1459,7 @@ function pxApply(i){
 function pxCheck(){
   const d=pxDone();
   if(d.rows.every(Boolean)&&d.cols.every(Boolean)){
-    const n=px.n,pic=`<div class="card" style="text-align:center"><div class="sub">できあがった絵</div><div class="pxg done" style="grid-template-columns:repeat(${n},1fr);--n:${n}">${px.v.map(v=>`<div class="pxc ${v===1?'f':''}"></div>`).join('')}</div></div>`;
+    const n=px.n,A=PXART.find(a=>a.id===px.art),col=A?A.c:'#2563eb',pic=`<div class="card" style="text-align:center"><div class="sub">できあがった絵</div><div class="pxg done" style="grid-template-columns:repeat(${n},1fr);--n:${n}">${px.v.map(v=>`<div class="pxc" style="${v===1?'background:'+col+';border-color:'+col:''}"></div>`).join('')}</div>${A?`<div class="h" style="margin-top:10px">${esc(A.jp)} = <b>${esc(A.en)}</b> ${spk(A.en)}</div>`:''}</div>`;
     gFinish('picross',px,pic);return;
   }
   const d2=pxDone(true);
@@ -1607,5 +1621,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v30</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v31</div></body>
 </html>
