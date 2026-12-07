@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v28';
+const VER='v29';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1166,6 +1166,8 @@ let games={hist:[]},gtimer=null,lastGame=null;
 function normGames(v){const g=Object.assign({hist:[]},v||{});if(!Array.isArray(g.hist))g.hist=[];return g}
 function saveGames(){ls.set('eng_games',games);save('eng_rewards',[{key:'games',value:games,updated_at:new Date().toISOString()}],'key')}
 const gPlays=g=>games.hist.filter(h=>h.g===g).length;
+const gMin=()=>Math.min(...['sudoku','picross','cross'].map(gPlays));
+const gTurn=g=>gPlays(g)===gMin();
 const gTodayN=()=>games.hist.filter(h=>h.d===today()).length;
 function studyDone(){const t=today();return sessions.some(s=>s.day===t&&s.kind==='daily')&&sessions.some(s=>s.day===t&&s.kind==='vocab')}
 const gpGet=g=>ls.get('eng_gp_'+g,null),gpSet=(g,o)=>ls.set('eng_gp_'+g,o);
@@ -1187,16 +1189,16 @@ function gamesHTML(){
   const left=GMAX-gTodayN(),ok=studyDone();
   const row=g=>{
     const p=gpGet(g),lv=gPlays(g)+1;
-    const can=ok&&(p||left>0);
-    return `<div class="card gm"><div class="h">${GICON[g]} ${GNAME[g]} <span class="tag">レベル ${lv}</span></div><div class="sub">${{sudoku:'1〜9の数字を、たて・よこ・3×3に1つずつ入れます。',picross:'数字のヒントをたよりに、マスをぬって絵を完成させます。',cross:'日本語のヒントを見て、英単語を入れます。'}[g]}</div><button class="btn ${p?'':'green'}" ${can?'':'disabled'} onclick="gStart('${g}')">${p?'▶ つづきから':'あそぶ'}</button></div>`;
+    const turn=gTurn(g),can=ok&&(p||(left>0&&turn));
+    return `<div class="card gm"><div class="h">${GICON[g]} ${GNAME[g]} <span class="tag">レベル ${lv}</span></div><div class="sub">${{sudoku:'1〜9の数字を、たて・よこ・3×3に1つずつ入れます。',picross:'数字のヒントをたよりに、マスをぬって絵を完成させます。',cross:'日本語のヒントを見て、英単語を入れます。'}[g]}</div><button class="btn ${p?'':'green'}" ${can?'':'disabled'} onclick="gStart('${g}')">${p?'▶ つづきから':turn?'あそぶ':'✔ このラウンドはあそんだよ'}</button></div>`;
   };
   return `<h1><span>🎮 ゲーム</span><button class="ghost" onclick="view='home';render()">← もどる</button></h1>
-<div class="card"><div class="sub">${!ok?'🔒 今日の読解と英単語練習が終わると遊べます。':left>0?'あそびたいゲームを1つえらんでね。(今日あと '+left+' 回)':'今日はここまで!また明日あそぼう。'}</div><div class="sub">あそぶたびに、少しずつ むずかしくなります。</div></div>${['sudoku','picross','cross'].map(row).join('')}`;
+<div class="card"><div class="sub">${!ok?'🔒 今日の読解と英単語練習が終わると遊べます。':left>0?'あそびたいゲームを1つえらんでね。(今日あと '+left+' 回)':'今日はここまで!また明日あそぼう。'}</div><div class="sub">3つのゲームを1回ずつあそぶと、また3つえらべます。あそぶたびに、少しずつ むずかしくなります。</div></div>${['sudoku','picross','cross'].map(row).join('')}`;
 }
 function gStart(g){
   if(!studyDone())return;
   let p=gpGet(g);
-  if(!p){if(GMAX-gTodayN()<=0)return;
+  if(!p){if(GMAX-gTodayN()<=0||!gTurn(g))return;
     const lv=gPlays(g);
     p=g==='sudoku'?sdNew(lv):g==='picross'?pxNew(lv):cwNew(lv);
     p.lv=lv+1;p.secs=0;p.hints=0;gpSet(g,p)}
@@ -1569,5 +1571,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v28</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v29</div></body>
 </html>
