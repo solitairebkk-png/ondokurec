@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v29';
+const VER='v30';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1190,11 +1190,46 @@ function gamesHTML(){
   const row=g=>{
     const p=gpGet(g),lv=gPlays(g)+1;
     const turn=gTurn(g),can=ok&&(p||(left>0&&turn));
-    return `<div class="card gm"><div class="h">${GICON[g]} ${GNAME[g]} <span class="tag">レベル ${lv}</span></div><div class="sub">${{sudoku:'1〜9の数字を、たて・よこ・3×3に1つずつ入れます。',picross:'数字のヒントをたよりに、マスをぬって絵を完成させます。',cross:'日本語のヒントを見て、英単語を入れます。'}[g]}</div><button class="btn ${p?'':'green'}" ${can?'':'disabled'} onclick="gStart('${g}')">${p?'▶ つづきから':turn?'あそぶ':'✔ このラウンドはあそんだよ'}</button></div>`;
+    return `<div class="card gm"><div class="h">${GICON[g]} ${GNAME[g]} <span class="tag">レベル ${lv}</span></div><div class="sub">${{sudoku:'1〜9の数字を、たて・よこ・3×3に1つずつ入れます。',picross:'数字のヒントをたよりに、マスをぬって絵を完成させます。',cross:'日本語のヒントを見て、英単語を入れます。'}[g]}</div><button class="btn ${p?'':'green'}" ${can?'':'disabled'} onclick="gStart('${g}')">${p?'▶ つづきから':turn?'あそぶ':'✔ このラウンドはあそんだよ'}</button> <button class="ghost" style="margin-top:6px" onclick="gHelp('${g}')">❓ 遊び方を見る</button></div>`;
   };
   return `<h1><span>🎮 ゲーム</span><button class="ghost" onclick="view='home';render()">← もどる</button></h1>
 <div class="card"><div class="sub">${!ok?'🔒 今日の読解と英単語練習が終わると遊べます。':left>0?'あそびたいゲームを1つえらんでね。(今日あと '+left+' 回)':'今日はここまで!また明日あそぼう。'}</div><div class="sub">3つのゲームを1回ずつあそぶと、また3つえらべます。あそぶたびに、少しずつ むずかしくなります。</div></div>${['sudoku','picross','cross'].map(row).join('')}`;
 }
+const GHELP={
+sudoku:{t:'🔢 数独の遊び方',b:`<p><b>ゴール:</b> 空いているマスに 1〜9 の数字を入れて、ぜんぶ うめます。</p>
+<p><b>ルール:</b> 次の3つで、<b>同じ数字を2回使えません</b>。</p>
+<ol><li>よこ1列(9マス)</li><li>たて1列(9マス)</li><li>太い線でかこまれた 3×3 のブロック</li></ol>
+<p><b>考え方の例:</b> あるよこ列に 1〜8 が入っていたら、のこりの空きマスは <b>9</b> しかありません。「この列(行・ブロック)にまだ無い数字は?」を探すのがコツです。</p>
+<p><b>やり方:</b></p>
+<ol><li>空きマスをタップして選ぶ</li><li>下の数字ボタンをタップ</li></ol>
+<p>同じ数字が かさなると、赤くなって教えてくれます。</p>
+<p><b>3つのモード</b></p>
+<ul><li>✍️ <b>通常</b>: 数字をそのまま入れます。</li><li>📝 <b>仮置き</b>: 自信がない数字をむらさき色で入れます。まちがってもOK。あとで「✅ 仮を確定」か「🗑 仮を消す」でまとめて決められます。</li><li>✏️ <b>メモ・✖</b>: 数字ボタン1回目=「候補かも」のメモ、2回目=「ここには入らない」の✖、3回目=消す。</li></ul>
+<p>💡 <b>ヒント</b>: こまったら1マス教えてくれます(使うと回数が記録されます)。「🧹 けす」で入れた数字を消せます。</p>
+<p>はじめは むずかしく感じても大丈夫。<b>数字が1つしか入らないマス</b>から うめていきましょう。</p>`},
+picross:{t:'🖼️ ピクロスの遊び方',b:`<p><b>ゴール:</b> 数字のヒントをたよりに、マスをぬって かくれた絵を完成させます。</p>
+<p><b>数字の意味:</b> よこ(左)・たて(上)の数字は「<b>つづけてぬるマスの数</b>」です。<br>例: 「3 1」なら、3マスつづけてぬり、すこしあけて、1マスぬります。(間は1マス以上あきます)</p>
+<p><b>やり方:</b> マスをタップ、または指でなぞってぬります。</p>
+<ul><li>■ <b>ぬる</b>: ぬるマス</li><li>▨ <b>仮ぬり</b>: 自信がないマス(青)。まちがってもOK。あとで「✅ 仮を確定」か「🗑 仮を消す」</li><li>✕ <b>✖印</b>: 「ここはぬらない」の目印</li></ul>
+<p>コツ: まず、数字が大きい行や、「0」「全部」の行から。ぬらないと分かったマスには ✖ を付けると考えやすくなります。</p>`},
+cross:{t:'🔤 クロスワードの遊び方',b:`<p><b>ゴール:</b> 日本語のヒントを見て、英単語をマスに入れます。</p>
+<p><b>やり方:</b></p>
+<ol><li>マスをタップすると、ヒント(日本語)と文字数が出ます</li><li>下のキーボードで英語をタイプ</li><li>同じマスを もう一度タップすると、ヨコ↔タテが切りかわります</li></ol>
+<p>単語どうしが交わるマスは、同じ文字になります。分かる単語から入れると、ほかの単語のヒントになります。</p>
+<p>✅ <b>まちがいチェック</b>で まちがいを赤く表示、💡 <b>ヒント</b>で1文字おしえてくれます。</p>
+<p>終わったら、出てきた単語の意味と発音を確認しよう。</p>`}
+};
+function gHelp(g){
+  closeGHelp();
+  const h=GHELP[g];if(!h)return;
+  const d=document.createElement('div');d.id='ghelp';
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML=`<div style="background:#fff;border-radius:18px 18px 0 0;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:16px 18px calc(18px + env(safe-area-inset-bottom));line-height:1.65;font-size:15px"><div style="font-size:19px;font-weight:800;margin-bottom:8px">${h.t}</div>${h.b}<button class="btn green" style="margin-top:10px" onclick="closeGHelp()">わかった!</button></div>`;
+  d.addEventListener('click',e=>{if(e.target===d)closeGHelp()});
+  document.body.appendChild(d);
+  ls.set('eng_gh_'+g,1);
+}
+function closeGHelp(){const e=document.getElementById('ghelp');if(e)e.remove()}
 function gStart(g){
   if(!studyDone())return;
   let p=gpGet(g);
@@ -1204,6 +1239,7 @@ function gStart(g){
     p.lv=lv+1;p.secs=0;p.hints=0;gpSet(g,p)}
   if(g==='sudoku')sd=p;else if(g==='picross')px=p;else cw=p;
   view=g;render();
+  if(!ls.get('eng_gh_'+g,null))gHelp(g);
 }
 function gFinish(g,st,extra){
   clearInterval(gtimer);
@@ -1279,7 +1315,7 @@ function sudokuView(){
   const anyT=sd.t.some(Boolean),m=sd.mode;
   const pad9=[1,2,3,4,5,6,7,8,9].map(d=>`<button class="np" ${cnt(d)>=9?'disabled':''} onclick="sdPut(${d})">${d}</button>`).join('');
   paint(`<h1><span>🔢 数独 <span class="tag">レベル ${sd.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('sudoku',sd);view='games';render()">← やめる</button></h1>
-<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(sd.secs)}</span><span>💡 ヒント ${sd.hints}回</span></div><div class="sdg">${cells}</div>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(sd.secs)}</span><button class="ghost" onclick="gHelp('sudoku')">❓ 遊び方</button><span>💡 ヒント ${sd.hints}回</span></div><div class="sdg">${cells}</div>
 <div class="npad">${pad9}</div>
 <div class="gact"><button class="ghost ${m==='n'?'on':''}" onclick="sd.mode='n';sudokuView()">✍️ 通常</button><button class="ghost ${m==='t'?'on':''}" onclick="sd.mode='t';sudokuView()">📝 仮置き</button><button class="ghost ${m==='m'?'on':''}" onclick="sd.mode='m';sudokuView()">✏️ メモ・✖</button></div>
 <div class="sub">${{n:'数字をタップして、マスに入れます。',t:'「仮の数字」を入れます(むらさき色)。まちがってもOK。あとで まとめて確定か消去できます。',m:'数字をタップ: 1回目=候補のメモ、2回目=✖(入らない)、3回目=消す。'}[m]}</div>
@@ -1393,7 +1429,7 @@ function picrossView(){
     for(let c=0;c<n;c++){const v=px.v[r*n+c];h+=`<div class="pxc ${v===1?'f':v===2?'m':v===3?'t':''} ${c%5===4&&c<n-1?'r5':''} ${r%5===4&&r<n-1?'b5':''}" data-i="${r*n+c}">${v===2?'✕':''}</div>`}
   }
   paint(`<h1><span>🖼️ ピクロス <span class="tag">レベル ${px.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('picross',px);view='games';render()">← やめる</button></h1>
-<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(px.secs)}</span><span>${n}×${n} ・ 💡 ${px.hints}回</span></div><div class="pxg" id="pxg" style="grid-template-columns:auto repeat(${n},1fr);--n:${n}">${h}</div>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(px.secs)}</span><button class="ghost" onclick="gHelp('picross')">❓ 遊び方</button><span>${n}×${n} ・ 💡 ${px.hints}回</span></div><div class="pxg" id="pxg" style="grid-template-columns:auto repeat(${n},1fr);--n:${n}">${h}</div>
 <div class="gact"><button class="ghost ${px.mode==='fill'?'on':''}" onclick="px.mode='fill';picrossView()">■ ぬる</button><button class="ghost ${px.mode==='temp'?'on':''}" onclick="px.mode='temp';picrossView()">▨ 仮ぬり</button><button class="ghost ${px.mode==='mark'?'on':''}" onclick="px.mode='mark';picrossView()">✕ ✖印</button></div>
 <div class="gact"><button class="ghost" onclick="pxHint()">💡 ヒント</button><button class="ghost" onclick="pxReset()">やりなおし</button>${px.v.includes(3)?'<button class="ghost on" onclick="pxConfirmT()">✅ 仮を確定</button><button class="ghost" onclick="pxClearT()">🗑 仮を消す</button>':''}</div>
 <div class="sub">タップ、またはなぞって ぬれます。数字は「つづけてぬるマスの数」です。「仮ぬり」(青)は まちがってもOK。あとで まとめて確定か消去できます。「✖印」は ぬらないマスの目印です。</div></div>`,true);
@@ -1517,7 +1553,7 @@ function crossView(){
   const clue=(w)=>`<div class="cl ${aw===w?'on':''}" onclick="cwTap(${w.r},${w.c},${w.across})"><b>${w.n}</b> ${esc(w.ja)} <small>(${w.w.length}文字)</small></div>`;
   const kb=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((row,i)=>`<div class="kr">${row.split('').map(k=>`<button onclick="cwKey('${k}')">${k}</button>`).join('')}${i===2?'<button class="kd" onclick="cwKey(\'\')">⌫</button>':''}</div>`).join('');
   paint(`<h1><span>🔤 クロスワード <span class="tag">レベル ${cw.lv}</span></span><button class="ghost" onclick="clearInterval(gtimer);gpSet('cross',cw);view='games';render()">← やめる</button></h1>
-<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(cw.secs)}</span><span>${cw.words.length}語 ・ 💡 ${cw.hints}回</span></div>
+<div class="card"><div class="gbar"><span id="gt">⏱ ${fmtT(cw.secs)}</span><button class="ghost" onclick="gHelp('cross')">❓ 遊び方</button><span>${cw.words.length}語 ・ 💡 ${cw.hints}回</span></div>
 <div class="cxg" style="grid-template-columns:repeat(${cw.cols},1fr);--n:${cw.cols}">${h}</div>
 <div class="cact">${aw?`<b>${aw.n} ${aw.across?'→ヨコ':'↓タテ'}</b> ${esc(aw.ja)} <small>(${aw.w.length}文字)</small>`:''}</div>
 <div class="kb">${kb}</div>
@@ -1571,5 +1607,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v29</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v30</div></body>
 </html>
