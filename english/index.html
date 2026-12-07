@@ -134,7 +134,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 #dict .dnote{font-size:12px;color:#b45309;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:4px}
 .vrow{display:grid;grid-template-columns:28px minmax(110px,1fr) 22px minmax(150px,1.2fr);align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #e5e9f0}
 .vrow .vn{color:#94a3b8;font-size:13px;text-align:right}
-.vrow .vja{font-weight:800;font-size:17px;line-height:1.3}
+.vgb{background:none;border:0;color:#94a3b8;font-size:12px;padding:2px 0 0;text-decoration:underline;cursor:pointer}.vgv{grid-column:1/-1;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;margin:2px 0 6px}.vgv .vgw{font-size:20px;font-weight:800}.vgv input{margin:4px 4px 0 0;padding:6px 10px;font-size:17px;width:calc(33% - 6px);min-width:90px;border-radius:8px}.vgv input.okk{background:#dcfce7;border-color:#16a34a}.vrow .vja{font-weight:800;font-size:17px;line-height:1.3}
 .vrow .varrow{color:#64748b;font-weight:800;text-align:center}
 .vrow .vin{padding:8px 12px;font-size:18px;margin:0;border-radius:10px;letter-spacing:.5px}
 .vrow .vin::placeholder{color:#cbd5e1;letter-spacing:3px}
@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v27';
+const VER='v28';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -864,11 +864,32 @@ function vocabView(){
   const pr=ls.get(vKey(),null);
   if(!pr){view='home';return render()}
   const hint=w=>w[0]+' '+w.slice(1).split('').map(()=>'_').join(' ');
-  const qs=pr.qs.map((q,i)=>`<div class="vrow"><span class="vn">${i+1}</span><span class="vja">${esc(q.ja)}</span><span class="varrow">⇒</span><input class="ans vin" id="v${i}" ${INP} placeholder="${esc(hint(q.w))}" value="${esc(pr.answers[i]||'')}" oninput="saveVAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextV(${i})}"></div>`).join('');
+  const qs=pr.qs.map((q,i)=>`<div class="vrow"><span class="vn">${i+1}</span><span class="vja">${esc(q.ja)}</span><span class="varrow">⇒</span><div id="vc${i}"><input class="ans vin" id="v${i}" ${INP} placeholder="${esc(hint(q.w))}" value="${esc(pr.answers[i]||'')}" oninput="saveVAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextV(${i})}"><br><button class="vgb" onclick="vGive(${i})">ギブアップ</button></div></div><div id="vg${i}" style="display:none"></div>`).join('');
   paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.8">📝 英単語練習 ${pr.qs.length}問</span><span style="display:flex;gap:8px"><button class="ghost" onclick="view='home';render()">あとで続ける</button><button class="ghost" onclick="cancelVocab()">やめる</button></span></div>
   <div class="card"><div class="h">📝 英単語練習</div><div class="sub">日本語の意味を見て、英単語をタイプします。薄い文字は、最初の1文字と文字数のヒントです。Enterキーで次へ進めます。</div><div class="vgrid">${qs}</div><button class="btn green" id="finv" onclick="finishVocab()">採点して終了</button></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(pr.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
   tick();timer=setInterval(tick,1000);
+  Object.keys(pr.gave||{}).forEach(i=>vShowGive(+i));
+}
+function vShowGive(i){
+  const pr=ls.get(vKey(),null);if(!pr)return;const q=pr.qs[i];
+  const c=document.getElementById('vc'+i),g=document.getElementById('vg'+i);if(!c||!g)return;
+  const done=(pr.gave&&pr.gave[i])||0;
+  c.innerHTML='<span style="font-size:13px;color:#b45309;font-weight:700">ギブアップ(✕になります)</span>';
+  g.style.display='block';g.className='vgv';
+  g.innerHTML=`<div class="vgw">${esc(q.w)} ${spk(q.w)}</div><div class="sub">${esc(q.full)}</div><div class="sub" style="margin-top:4px">正しい答えを3回タイプしよう</div><div>${[0,1,2].map(k=>`<input class="ans ${k<done-1?'okk':''}" id="vg${i}_${k}" ${INP} ${k<done-1?'readonly':''} value="${k<done-1?esc(q.w):''}" placeholder="${k+1}回目" oninput="vGiveType(${i},${k},this)">`).join('')}</div>`;
+}
+function vGive(i){
+  const pr=ls.get(vKey(),null);if(!pr)return;
+  pr.gave=pr.gave||{};if(pr.gave[i])return;pr.gave[i]=1;pr.answers[i]='';ls.set(vKey(),pr);
+  vShowGive(i);const f=document.getElementById('vg'+i+'_0');if(f)f.focus();
+}
+function vGiveType(i,k,el){
+  const pr=ls.get(vKey(),null);if(!pr)return;const q=pr.qs[i];
+  if(norm(el.value)!==norm(q.w))return;
+  el.classList.add('okk');el.readOnly=true;
+  pr.gave[i]=Math.max(pr.gave[i],k+2);ls.set(vKey(),pr);
+  const nx=document.getElementById('vg'+i+'_'+(k+1));if(nx)nx.focus();else nextV(i);
 }
 function nextV(i){const n=document.getElementById('v'+(i+1));if(n)n.focus();else{const f=document.getElementById('finv');if(f)f.focus()}}
 function saveVAns(i,v){const pr=ls.get(vKey(),null);if(!pr)return;pr.answers[i]=v;ls.set(vKey(),pr)}
@@ -878,13 +899,15 @@ function cancelVocab(){
 }
 async function finishVocab(){
   const pr=ls.get(vKey(),null);if(!pr)return;
-  const blanks=pr.qs.filter((q,i)=>!(pr.answers[i]||'').trim()).length;
+  const gv=pr.gave||{};const blanks=pr.qs.filter((q,i)=>!gv[i]&&!(pr.answers[i]||'').trim()).length;
+  const pend=Object.keys(gv).filter(i=>gv[i]<4).length;
+  if(pend&&!confirm('ギブアップした単語のタイプ練習が'+pend+'問分、まだ終わっていません。このまま終了しますか?'))return;
   if(blanks&&!confirm('未回答が'+blanks+'問あります。このまま終了しますか?'))return;
   const finishedAt=new Date().toISOString();
   const day=ymd(new Date(pr.startedAt));
-  const items=pr.qs.map((q,i)=>({q:{q:q.ja+' ⇒',a:q.a,ja:q.ja,k:'word'},w:q.w,full:q.full,user:pr.answers[i]||'',ok:isCorrect(pr.answers[i]||'',q.a)}));
+  const items=pr.qs.map((q,i)=>({q:{q:q.ja+' ⇒',a:q.a,ja:q.ja,k:'word'},w:q.w,full:q.full,user:pr.answers[i]||'',ok:!gv[i]&&isCorrect(pr.answers[i]||'',q.a)}));
   const score=items.filter(x=>x.ok).length;
-  const sess={day,kind:'vocab',passage_id:pr.passageId,started_at:pr.startedAt,finished_at:finishedAt,score,total:items.length,detail:{answers:items.map(x=>({w:x.w,u:x.user,ok:x.ok}))}};
+  const sess={day,kind:'vocab',passage_id:pr.passageId,started_at:pr.startedAt,finished_at:finishedAt,score,total:items.length,detail:{answers:items.map((x,i)=>({w:x.w,u:x.user,ok:x.ok,...(gv[i]?{g:1}:{})}))}};
   const mrows=items.filter(x=>!x.ok).map(x=>{
     const ex=mistakes.find(m=>m.word===x.w);
     return {word:x.w,meaning_ja:x.q.ja,kind:'word',example:x.full,wrong_count:(ex?ex.wrong_count:0)+1,streak:0,mastered:false,last_wrong:day,last_reviewed:ex?ex.last_reviewed:null};
@@ -942,11 +965,11 @@ function reviewView(){
   }
   let foot;
   if(rv.phase==='ask'){
-    foot=`<input class="ans" id="rin" ${INP} onkeydown="if(event.key==='Enter')rvCheck()"><button class="btn" onclick="rvCheck()">答える</button>`;
+    foot=`<input class="ans" id="rin" ${INP} onkeydown="if(event.key==='Enter')rvCheck()"><button class="btn" onclick="rvCheck()">答える</button><div style="text-align:center;margin-top:6px"><button class="vgb" style="font-size:14px" onclick="rvGive()">ギブアップ(答えを見て3回タイプ)</button></div>`;
   }else if(rv.phase==='good'){
     foot=`<div class="fb good">⭕ 正解! <b>${esc(m.word)}</b> ${spk(m.word)}${m.example?` <button class="spk" data-s="${esc(m.example)}" onclick="speak(this.dataset.s)">🔊 文</button>`:''}</div><button class="btn" id="nxt" onclick="rvNext()">次へ(Enter)</button>`;
   }else{
-    foot=`<div class="fb bad">❌ 正解は <b>${esc(m.word)}</b> ${spk(m.word)}${m.example?` <button class="spk" data-s="${esc(m.example)}" onclick="speak(this.dataset.s)">🔊 文</button>`:''}<br><span style="font-size:13px">${rv.near?'惜しい!つづりをよく見よう。':''}もう一度、正しい答えをタイプして覚えよう</span></div>${moreHTML(m.word)}<input class="ans" id="rin" ${INP} onkeydown="if(event.key==='Enter')rvFix()"><button class="btn" onclick="rvFix()">入力した</button>`;
+    foot=`<div class="fb bad">❌ 正解は <b>${esc(m.word)}</b> ${spk(m.word)}${m.example?` <button class="spk" data-s="${esc(m.example)}" onclick="speak(this.dataset.s)">🔊 文</button>`:''}<br><span style="font-size:13px">${rv.near?'惜しい!つづりをよく見よう。':''}${it.gave?'正しい答えを3回タイプして覚えよう(あと'+(3-(it.fixN||0))+'回)':'もう一度、正しい答えをタイプして覚えよう'}</span></div>${moreHTML(m.word)}<input class="ans" id="rin" ${INP} onkeydown="if(event.key==='Enter')rvFix()"><button class="btn" onclick="rvFix()">入力した</button>`;
   }
   paint(`<div class="bar"><span>${rv.mode==='scheduled'?'🔁 復習テスト':'📝 単語チェック'}</span><span>${rv.combo>=2?'<span class="combo">🔥 '+rv.combo+' コンボ</span> ':''}${done}/${rv.total}</span><button class="ghost" onclick="exitReview()">やめる</button></div><div class="prog"><div style="width:${Math.round(done/rv.total*100)}%"></div></div><div class="card">${body}${foot}</div>`,true);
   const el=$('#rin')||$('#nxt');if(el)el.focus();
@@ -960,9 +983,16 @@ function rvCheck(){
   rv.near=!ok&&lev(norm(u),norm(it.m.word))<=1;
   rv.phase=ok?'good':'bad';reviewView();
 }
+function rvGive(){
+  const it=rv.queue[0];
+  if(it.first===null){it.first=false;rv.combo=0}
+  it.gave=true;it.fixN=0;rv.near=false;rv.phase='bad';reviewView();
+}
 function rvFix(){
   const it=rv.queue[0];
   if(!isCorrect($('#rin').value,[it.m.word])){toast('もう一度、正しい答えを見ながらタイプしてね');return}
+  if(it.gave&&(it.fixN=(it.fixN||0)+1)<3){reviewView();return}
+  it.gave=false;it.fixN=0;
   rv.queue.shift();rv.queue.push(it);rv.phase='ask';rv.near=false;reviewView();
 }
 function rvNext(){rv.queue.shift();rv.phase='ask';reviewView()}
@@ -1539,5 +1569,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v27</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v28</div></body>
 </html>
