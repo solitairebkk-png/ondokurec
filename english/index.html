@@ -247,7 +247,7 @@ const VPW={"1": [{"w": "intelligent", "s": "Octopuses are some of the most intel
 const CFG={
   SB:'https://sdjgmgyghnlpqydrnllj.supabase.co/rest/v1',
   KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNkamdtZ3lnaG5scHF5ZHJubGxqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5MDc0NjksImV4cCI6MjA5OTQ4MzQ2OX0.XQtLUPh71vGjij5YpBsSPyvSieSBtbvKD9Uc6tn6_d0',
-  INTERVALS:[1,2,4,7,14,30], MASTER:4, MAX_REVIEW:20, MIN_REVIEW:8, REVIEW_EVERY:2, TARGET_MIN:30
+  INTERVALS:[1,2,4,7,14,30], MASTER:3, MAX_REVIEW:20, MIN_REVIEW:8, REVIEW_EVERY:2, TARGET_MIN:30
 };
 
 /* ---------- helpers ---------- */
@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v25';
+const VER='v26';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -584,6 +584,17 @@ function sessionXp(s){
   return 30+s.score*15+(perfect?40:0)+comboOf(s)*5;
 }
 function totalXp(){return sessions.reduce((a,s)=>a+sessionXp(s),0)+mistakes.filter(m=>m.mastered).length*20+streak()*10}
+function progressHTML(){
+  const t=today(),w1=addDays(t,-6),w0=addDays(t,-13),w0e=addDays(t,-7);
+  const agg=f=>{let a=0,b=0;sessions.forEach(s=>{if(f(s.day)){a+=s.score;b+=s.total}});return b?{p:Math.round(a/b*100),n:a}:{p:null,n:0}};
+  const tw=agg(d=>d>=w1&&d<=t),lw=agg(d=>d>=w0&&d<=w0e);
+  if(tw.p===null)return '';
+  const grad=mistakes.filter(m=>m.mastered&&m.last_reviewed&&m.last_reviewed>=w1).length;
+  const all=mistakes.filter(m=>m.mastered).length;
+  const prog=mistakes.filter(m=>!m.mastered&&(m.streak||0)>0).length;
+  const diff=lw.p===null?'':tw.p>=lw.p?`<span style="color:#16a34a">(先週より +${tw.p-lw.p})</span>`:`<span style="color:#64748b">(先週 ${lw.p}%)</span>`;
+  return `<div class="card"><div class="h">🌱 今週のがんばり</div><div class="kpi" style="grid-template-columns:1fr 1fr 1fr"><div><b>${tw.p}%</b><span>今週の正解率 ${diff}</span></div><div><b>${tw.n}</b><span>今週の正解数</span></div><div><b>${grad}</b><span>今週「覚えた」卒業 (合計${all})</span></div></div>${prog?`<div class="sub" style="margin-top:6px">⭐が付いて卒業に近づいている単語が ${prog}個 あります。間違えた単語が増えるのは、新しい単語に出会えている証拠です。</div>`:`<div class="sub" style="margin-top:6px">間違えた単語が増えるのは、新しい単語に出会えている証拠です。復習テストで連続3回正解すると「覚えた」に卒業できます。</div>`}</div>`;
+}
 function levelHTML(){
   const xp=totalXp(),l=lvOf(xp),a=lvStart(l),b=lvStart(l+1);
   const pct=Math.round((xp-a)/(b-a)*100);
@@ -645,7 +656,7 @@ function homeHTML(){
   else if(ri.doneToday)revCard=`<div class="card ok"><div class="h">🔁 復習テスト 今日は完了!</div><div class="sub">次回は ${md(ri.next)} ごろ</div></div>`;
   else if(ri.act.length===0)revCard=`<div class="card ok"><div class="h">🎉 間違えた単語はすべて覚えました!</div></div>`;
   else revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">次の復習テストは ${md(ri.next)}</div></div>`;
-  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
+  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${progressHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
 }
 
 function calendarHTML(){
@@ -691,8 +702,8 @@ function wordsHTML(){
   const mastered=mistakes.length-act.length;
   if(!mistakes.length)return `<div class="card"><div class="h">📝 よく間違える単語</div><div class="sub">まだありません。間違えた単語が自動でここにたまります。</div></div>`;
   const list=showAll?act:act.slice(0,10);
-  const rows=list.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}<div class="wen" onclick="toggleReveal('${esc(m.word).replace(/'/g,"\\'")}')">${reveal[m.word]?esc(m.word)+' '+spk(m.word):'<span style="color:#94a3b8;font-weight:400;font-size:13px">タップして答えを見る</span>'}</div>${reveal[m.word]?moreHTML(m.word):''}</div><span class="badge">✕${m.wrong_count}</span><span style="font-size:12px;color:#f59e0b">${'★'.repeat(Math.min(m.streak||0,5))}</span></div>`).join('');
-  return `<div class="card"><div class="h">📝 よく間違える単語(${act.length}個)</div><div class="sub">多く間違えた順。日本語を見て、英語を思い出せるかチェックしよう。</div>${rows}${act.length>10?`<button class="ghost" style="margin-top:8px" onclick="showAll=!showAll;render(true)">${showAll?'閉じる':'すべて見る('+act.length+'個)'}</button>`:''}${act.length?`<div style="margin-top:8px"><button class="btn sm" onclick="startReview('top')">苦手10問チェック</button><button class="btn sm sec" onclick="startReview('random')">ランダム20問</button><button class="btn sm sec" onclick="startDrill(activeWords().sort((a,b)=>b.wrong_count-a.wrong_count).slice(0,5))">⌨️ タイプ練習5語</button></div>`:''}${mastered?`<div class="sub">🏅 覚えた単語 ${mastered}個</div>`:''}</div>`;
+  const rows=list.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}<div class="wen" onclick="toggleReveal('${esc(m.word).replace(/'/g,"\\'")}')">${reveal[m.word]?esc(m.word)+' '+spk(m.word):'<span style="color:#94a3b8;font-weight:400;font-size:13px">タップして答えを見る</span>'}</div>${reveal[m.word]?moreHTML(m.word):''}</div><span class="badge">間違い${m.wrong_count}回</span><span style="font-size:12px;color:#f59e0b;white-space:nowrap">${m.streak?'⭐'.repeat(Math.min(m.streak,CFG.MASTER))+'あと'+Math.max(0,CFG.MASTER-m.streak)+'回':''}</span></div>`).join('');
+  return `<div class="card"><div class="h">📝 よく間違える単語(${act.length}個)</div><div class="sub">多く間違えた順。「間違い◯回」はこれまでに間違えた回数、⭐は復習テストで連続正解した回数です。⭐が3つで「覚えた」に卒業!</div>${rows}${act.length>10?`<button class="ghost" style="margin-top:8px" onclick="showAll=!showAll;render(true)">${showAll?'閉じる':'すべて見る('+act.length+'個)'}</button>`:''}${act.length?`<div style="margin-top:8px"><button class="btn sm" onclick="startReview('top')">苦手10問チェック</button><button class="btn sm sec" onclick="startReview('random')">ランダム20問</button><button class="btn sm sec" onclick="startDrill(activeWords().sort((a,b)=>b.wrong_count-a.wrong_count).slice(0,5))">⌨️ タイプ練習5語</button></div>`:''}${mastered?`<div class="sub">🏅 覚えた単語 ${mastered}個</div>`:''}</div>`;
 }
 function selDay(k){calSel=calSel===k?null:k;render(true)}
 function calMove(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}calSel=null;render(true)}
@@ -1015,7 +1026,7 @@ function reportHTML(){
   <div class="card"><div class="h">🔍 辞書で調べた回数(直近14回)</div>${lkBars}<div class="sub">合計 ${lkTot}回 ・ 緑:0回 / 青:5回以内 / 赤:6回以上。調べた単語は復習テストに出ます。</div></div>
   <div class="card"><div class="h">🧩 問題タイプ別の正解率</div>${tyRows}<div class="sub">低いところが、いま伸ばせるポイントです。</div></div>
   <div class="card"><div class="h">📝 単語</div><div class="kpi"><div><b>${mistakes.length}</b><span>間違えた単語の総数</span></div><div><b>${mastered}</b><span>覚えた(マスター)</span></div><div><b>${activeWords().length}</b><span>まだ復習中</span></div><div><b>${revs.length?revAcc+'%':'-'}</b><span>復習テストの正解率</span></div></div>
-   ${act.length?`<div class="sub" style="margin-top:10px">いま一番苦手な単語</div>${act.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)}<div class="wen">${esc(m.word)} ${spk(m.word)}</div></div><span class="badge">✕${m.wrong_count}</span></div>`).join('')}`:''}</div></div>`;
+   ${act.length?`<div class="sub" style="margin-top:10px">いま一番苦手な単語</div>${act.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)}<div class="wen">${esc(m.word)} ${spk(m.word)}</div></div><span class="badge">間違い${m.wrong_count}回</span></div>`).join('')}`:''}</div></div>`;
 }
 
 /* ---------- typing drill ---------- */
@@ -1508,5 +1519,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v25</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v26</div></body>
 </html>
