@@ -107,7 +107,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
  .hgrid{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,6fr);gap:20px;align-items:start}
  .dgrid{display:grid;grid-template-columns:6fr 5fr;gap:20px;align-items:start}
  .dgrid .card{margin-bottom:0}
- .pscroll,.qscroll{height:calc(100vh - 92px);overflow:auto}
+ .pscroll,.qscroll{height:calc(100vh - 92px - var(--ph,0px));overflow:auto}
  .passage p{font-size:20px;line-height:1.9;margin-bottom:16px}
  .q{margin-bottom:18px}.q .qt{font-size:16px}
  input.ans{font-size:19px;padding:12px 14px}
@@ -121,7 +121,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
  .bar{top:8px}.bar #tm{font-size:24px}
  .lv .t b{font-size:26px}
 }
-@media (min-width:780px) and (max-height:700px){.pscroll,.qscroll{height:calc(100vh - 80px)}}
+@media (min-width:780px) and (max-height:700px){.pscroll,.qscroll{height:calc(100vh - 80px - var(--ph,0px))}}
 
 .w{cursor:pointer;border-bottom:1px dotted #d6dbe3}
 .w:hover{background:#fef9c3}
@@ -134,7 +134,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
 #dict .dnote{font-size:12px;color:#b45309;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:4px}
 .vrow{display:grid;grid-template-columns:28px minmax(110px,1fr) 22px minmax(150px,1.2fr);align-items:center;gap:6px;padding:6px 2px;border-bottom:1px solid #e5e9f0}
 .vrow .vn{color:#94a3b8;font-size:13px;text-align:right}
-.vgb{background:none;border:0;color:#94a3b8;font-size:12px;padding:2px 0 0;text-decoration:underline;cursor:pointer}.vgv{grid-column:1/-1;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;margin:2px 0 6px}.vgv .vgw{font-size:20px;font-weight:800}.vgv input{margin:4px 4px 0 0;padding:6px 10px;font-size:17px;width:calc(33% - 6px);min-width:90px;border-radius:8px}.vgv input.okk{background:#dcfce7;border-color:#16a34a}.vrow .vja{font-weight:800;font-size:17px;line-height:1.3}
+.shg{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:780px){.shg{grid-template-columns:1fr 1fr;gap:16px}}.shchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.shchip{border:2px solid #cbd5e1;background:#fff;border-radius:999px;padding:8px 14px;font-size:16px;font-weight:700;color:#334155;cursor:pointer}.shchip.on{background:#2563eb;border-color:#2563eb;color:#fff}.ghost-b{background:#e2e8f0;color:#0f172a;font-size:16px;padding:12px 8px}.vgb{background:none;border:0;color:#94a3b8;font-size:12px;padding:2px 0 0;text-decoration:underline;cursor:pointer}.vgv{grid-column:1/-1;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;margin:2px 0 6px}.vgv .vgw{font-size:20px;font-weight:800}.vgv input{margin:4px 4px 0 0;padding:6px 10px;font-size:17px;width:calc(33% - 6px);min-width:90px;border-radius:8px}.vgv input.okk{background:#dcfce7;border-color:#16a34a}.vrow .vja{font-weight:800;font-size:17px;line-height:1.3}
 .vrow .varrow{color:#64748b;font-weight:800;text-align:center}
 .vrow .vin{padding:8px 12px;font-size:18px;margin:0;border-radius:10px;letter-spacing:.5px}
 .vrow .vin::placeholder{color:#cbd5e1;letter-spacing:3px}
@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v31';
+const VER='v32';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -293,7 +293,9 @@ checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hid
 let _voices=[];
 function loadVoices(){try{_voices=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
+let SH={s:[],i:0,on:false,tok:0,rate:+(ls.get('eng_rate',0.8)),gap:!!ls.get('eng_gap',false),rep:!!ls.get('eng_rep',false)};
 function speak(t){
+  SH.on=false;SH.tok++;try{shUI()}catch(e){}
   try{
     const ss=window.speechSynthesis;
     if(ss.speaking||ss.pending)ss.cancel();
@@ -309,7 +311,7 @@ function speak(t){
     ss.cancel?setTimeout(go,60):go();
   }catch(e){toast('この端末では音声が使えません')}
 }
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
+function stopSpeak(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}}
 const SCN=[],SCNURL={};
 function sceneSVG(sc){
   SCN.push(sc);
@@ -402,6 +404,60 @@ const moreHTML=w=>{
 const spk=t=>`<button class="spk" data-s="${esc(t)}" onclick="event.stopPropagation();speak(this.dataset.s)">🔊</button>`;
 let practice=false;
 const progKey=()=>practice?'eng_practice':'eng_prog_'+today();
+function shSents(){const pr=ls.get(progKey(),null);if(!pr)return [];const t=PASSAGES.find(x=>x.id===pr.passageId).text.replace(/\n+/g,' ').trim();return t.split(/(?<=[.!?”"])\s+/).filter(Boolean)}
+function shVoice(){loadVoices();const vs=_voices;return vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google US|Nicky|Aaron/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))}
+function shSay(){
+  if(!SH.on)return;
+  const tok=++SH.tok,txt=SH.s[SH.i];
+  if(txt===undefined){SH.on=false;SH.i=0;shUI();return}
+  shUI();
+  const ss=window.speechSynthesis;
+  try{ss.cancel()}catch(e){}
+  setTimeout(()=>{
+    if(tok!==SH.tok||!SH.on)return;
+    try{ss.resume()}catch(e){}
+    const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=SH.rate;u.volume=1;const v=shVoice();if(v)u.voice=v;
+    const t0=Date.now();
+    u.onend=()=>{
+      if(tok!==SH.tok||!SH.on)return;
+      const wait=SH.gap?(Date.now()-t0)+500:200;
+      setTimeout(()=>{
+        if(tok!==SH.tok||!SH.on)return;
+        if(!SH.rep)SH.i++;
+        if(SH.i>=SH.s.length){SH.on=false;SH.i=0;shUI();return}
+        shSay();
+      },wait);
+    };
+    ss.speak(u);
+    setTimeout(()=>{if(tok===SH.tok&&SH.on&&!ss.speaking&&!ss.pending)toast('音が出ない場合は、音量と消音スイッチを確認してください')},1800);
+  },80);
+}
+function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;shSay()}
+function shStop(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}shUI()}
+function shGo(d){if(!SH.s.length)SH.s=shSents();SH.i=Math.max(0,Math.min(SH.s.length-1,SH.i+d));if(SH.on)shSay();else shUI()}
+function shFirst(){if(!SH.s.length)SH.s=shSents();SH.i=0;if(SH.on)shSay();else shUI()}
+function shRate(v){SH.rate=Math.max(0.3,Math.min(1.5,+v));ls.set('eng_rate',SH.rate);shUI();if(SH.on)shSay()}
+function shTog(k){SH[k]=!SH[k];ls.set('eng_'+k,SH[k]);shUI()}
+function shUI(){
+  const g=id=>document.getElementById(id);if(!g('shp'))return;
+  const n=SH.s.length||shSents().length;
+  g('shgo').className='btn '+(SH.on?'':'green');g('shgo').disabled=SH.on;g('shgo').style.opacity=SH.on?.5:1;
+  g('shpos').textContent=(Math.min(SH.i,n-1)+1)+' / '+n;
+  g('shtxt').textContent=SH.on||SH.i>0?(SH.s[SH.i]||''):'';
+  g('shr').textContent='×'+SH.rate.toFixed(2).replace(/0$/,'');
+  document.querySelectorAll('.shchip').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.r-SH.rate)<0.001));
+  g('shgap').classList.toggle('on',SH.gap);g('shrep').classList.toggle('on',SH.rep);
+}
+function shHTML(){
+  const chips=[0.5,0.6,0.7,0.8,0.9,1.0,1.2].map(r=>`<button class="shchip" data-r="${r}" onclick="shRate(${r})">${r}</button>`).join('');
+  return `<div class="card" id="shp"><div class="shg"><div>
+  <div style="display:flex;gap:10px"><button id="shgo" class="btn green" style="flex:3;margin:0;font-size:24px;padding:14px 8px" onclick="shPlay()">▶ 再生</button><button class="btn" style="flex:2;margin:0;font-size:24px;padding:14px 8px;background:#ef4444;color:#fff" onclick="shStop()">⏹ 停止</button></div>
+  <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;white-space:nowrap" onclick="shGo(-1)">⏮ 前の文</button><b id="shpos" style="min-width:60px;text-align:center">1 / 1</b><button class="btn ghost-b" style="margin:0;width:auto;white-space:nowrap" onclick="shGo(1)">次の文 ⏭</button><button class="btn ghost-b" style="margin:0;width:auto" onclick="shFirst()" title="最初から">↺</button></div></div>
+  <div><div style="display:flex;align-items:center;gap:10px"><span style="font-size:14px">🎧 速さ</span><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:52px;text-align:center;font-size:18px"></b><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate+0.05)">＋</button></div>
+  <div class="shchips">${chips}</div>
+  <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div></div>
+  <div id="shtxt" style="grid-column:1/-1;font-size:19px;line-height:1.6;font-weight:600"></div></div></div>`;
+}
 function speakPassage(){const pr=ls.get(progKey(),null);if(!pr)return;speak(PASSAGES.find(x=>x.id===pr.passageId).text.replace(/\n+/g,' '))}
 
 
@@ -734,10 +790,13 @@ function dailyView(){
   const tag={comp:'読解',vocab:'単語',idiom:'熟語'};
   const qs=p.qs.map((q,i)=>`<div class="q"><div class="qt"><span class="tag ${q.t}">${tag[q.t]}</span> <b>${i+1}.</b> ${esc(q.q)}</div><input class="ans" id="a${i}" ${INP} value="${esc(prog.answers[i]||'')}" oninput="saveAns(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();nextQ(${i})}"><div class="pat">${esc(pattern(q.a[0]))}</div></div>`).join('');
   paint(`<div class="bar"><span id="tm">00:00</span><span style="font-size:12px;opacity:.9">${practice?'🧪 練習モード(記録されません)':'目安 '+CFG.TARGET_MIN+':00'} ・ <b id="lk">🔍 調べた ${(prog.looks&&prog.looks.n)||0}回</b></span><span style="display:flex;gap:8px"><button class="ghost" onclick="exitDaily()">あとで続ける</button><button class="ghost" onclick="cancelDaily()">やめる</button></span></div>
-  <div class="dgrid"><div class="card passage pscroll"><div class="h">No.${p.id} ${esc(p.title)} <span class="tag">${p.genre}</span> <button class="spk" onclick="speakPassage()">🔊 本文を聞く</button><button class="spk" onclick="stopSpeak()">⏹</button></div><div class="sub" style="margin:-2px 0 8px">💡 わからない単語をタップすると、意味と例文が出ます。</div>${passageHTML(p)}</div>
+  ${shHTML()}
+  <div class="dgrid"><div class="card passage pscroll"><div class="h">No.${p.id} ${esc(p.title)} <span class="tag">${p.genre}</span> </div><div class="sub" style="margin:-2px 0 8px">💡 わからない単語をタップすると、意味と例文が出ます。</div>${passageHTML(p)}</div>
   <div class="card qscroll"><div class="h">Questions</div><div class="sub">英語で答えを入力します(大文字・小文字は気にしなくてOK)。Enterキーで次の問題へ進めます。下線は文字数の目安です。</div>${qs}<button class="btn green" id="fin" onclick="finishDaily()">採点して終了</button></div></div>`);
   const tick=()=>{const e=Math.floor((Date.now()-new Date(prog.startedAt))/1000);const el=$('#tm');if(el)el.textContent=pad(Math.floor(e/60))+':'+pad(e%60)};
   tick();timer=setInterval(tick,1000);
+  SH.s=shSents();SH.i=0;shUI();
+  const sp=document.getElementById('shp');if(sp)document.documentElement.style.setProperty('--ph',(sp.offsetHeight+14)+'px');
 }
 function nextQ(i){const n=document.getElementById('a'+(i+1));if(n)n.focus();else{const f=document.getElementById('fin');if(f)f.focus()}}
 function saveAns(i,v){const k=progKey();const pr=ls.get(k,null);if(!pr)return;pr.answers[i]=v;ls.set(k,pr)}
@@ -1621,5 +1680,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v31</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v32</div></body>
 </html>
