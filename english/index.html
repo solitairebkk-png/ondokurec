@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v34';
+const VER='v35';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -683,10 +683,12 @@ function setSession(r){const i=sessions.findIndex(s=>s.day===r.day&&s.kind===r.k
 
 /* ---------- derived ---------- */
 const dailyDone=()=>sessions.filter(s=>s.kind==='daily');
+const YEAR_READY=y=>PASSAGES.some(p=>(p.year||7)===y);
+function passPool(){const y=SET.year||7;return YEAR_READY(y)?PASSAGES.filter(p=>(p.year||7)===y):PASSAGES.filter(p=>(p.year||7)===7)}
 function nextPassageId(){
-  const done=dailyDone().map(s=>s.passage_id);
-  for(const p of PASSAGES)if(!done.includes(p.id))return p.id;
-  return (done.length%PASSAGES.length)+1;
+  const pool=passPool(),done=dailyDone().map(s=>s.passage_id);
+  for(const p of pool)if(!done.includes(p.id))return p.id;
+  return pool[done.length%pool.length].id;
 }
 function streak(){
   const days=new Set(sessions.map(s=>s.day));
@@ -1302,7 +1304,7 @@ document.addEventListener('visibilitychange',()=>{
 
 
 /* ---------- settings (保護者用・暗証番号つき) ---------- */
-const SET_DEF={vq:30,revEvery:2,maxRev:20,master:3,target:30,rate:0.8,rec:true,games:true,gmax:2,revFirst:true,pin:''};
+const SET_DEF={year:7,eiken:'準1級',vq:30,revEvery:2,maxRev:20,master:3,target:30,rate:0.8,rec:true,games:true,gmax:2,revFirst:true,pin:''};
 let SET={...SET_DEF},setOpen=false,setDraft=null,setMsg='';
 function normSet(v){const o={...SET_DEF,...(v&&typeof v==='object'?v:{})};return o}
 function applySet(){
@@ -1330,7 +1332,12 @@ function settingsHTML(){
   const chips=(k,vals,fmt)=>`<div class="shchips">${vals.map(v=>`<button class="shchip ${d[k]===v?'on':''}" onclick="setPick('${k}',${JSON.stringify(v)})">${fmt?fmt(v):v}</button>`).join('')}</div>`;
   const onoff=k=>chips(k,[true,false],v=>v?'オン':'オフ');
   const row=(t,sub,body)=>`<div style="padding:12px 0;border-bottom:1px solid #e2e8f0"><div style="font-weight:700;font-size:16px">${t}</div>${sub?`<div class="sub">${sub}</div>`:''}${body}</div>`;
+  const yNote=YEAR_READY(d.year)?'':`<div class="sub" style="color:#b45309">Year ${d.year}の文章はまだ準備中です。用意できるまでは、Year 7の文章が出ます。</div>`;
+  const eNote=d.eiken==='準1級'?'':`<div class="sub" style="color:#b45309">英検${d.eiken}の単語はまだ準備中です。用意できるまでは、今の単語(英検準1級・Year 7レベル)が出ます。</div>`;
   return `<h1><span>⚙️ 設定</span><span>${back}</span></h1>
+  <div class="card"><div class="h">🎚 レベル</div>
+  ${row('文章のレベル(インター校の学年)','',chips('year',[6,7,8,9],v=>'Year '+v)+yNote)}
+  ${row('単語練習のランク(英検)','',chips('eiken',['3級','準2級','2級','準1級','1級'])+eNote)}</div>
   <div class="card"><div class="h">📝 英単語練習</div>
   ${row('1日の問題数','',chips('vq',[20,25,30,40],v=>v+'問'))}</div>
   <div class="card"><div class="h">🔁 復習テスト</div>
@@ -1812,5 +1819,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v34</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v35</div></body>
 </html>
