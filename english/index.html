@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v33';
+const VER='v34';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -432,7 +432,7 @@ function shSay(){
     setTimeout(()=>{if(tok===SH.tok&&SH.on&&!ss.speaking&&!ss.pending)toast('音が出ない場合は、音量と消音スイッチを確認してください')},1800);
   },80);
 }
-function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;recStart();shSay()}
+function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;if(SET.rec)recStart();shSay()}
 function shStop(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}shUI()}
 function shGo(d){if(!SH.s.length)SH.s=shSents();SH.i=Math.max(0,Math.min(SH.s.length-1,SH.i+d));if(SH.on)shSay();else shUI()}
 function shFirst(){if(!SH.s.length)SH.s=shSents();SH.i=0;if(SH.on)shSay();else shUI()}
@@ -458,7 +458,7 @@ function shHTML(){
   <div class="shchips">${chips}</div>
   <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div></div>
   <div id="shtxt" style="grid-column:1/-1;font-size:19px;line-height:1.6;font-weight:600"></div>
-  <div style="grid-column:1/-1;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6">🎙 <b>「▶ 再生」を押すと、音読している声が自動で録音されます。</b><br>「⏹ 停止」を押すか、最後の文まで終わると録音が止まって保存されます。録音はあとで「🎙 これまでの録音」から聞けます。</div>
+  ${SET.rec?`<div style="grid-column:1/-1;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6">🎙 <b>「▶ 再生」を押すと、音読している声が自動で録音されます。</b><br>「⏹ 停止」を押すか、最後の文まで終わると録音が止まって保存されます。録音はあとで「🎙 これまでの録音」から聞けます。</div>`:''}
   <div id="recst" style="grid-column:1/-1;display:none;font-weight:700;color:#dc2626">● 録音中…</div>
   <div style="grid-column:1/-1"><button class="btn ghost-b" style="margin:0;width:auto" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></div></div>`;
 }
@@ -666,6 +666,12 @@ async function load(){
     games=normGames(rr&&rr[0]?rr[0].value:ls.get('eng_games',null));
   }catch(e){games=normGames(ls.get('eng_games',null))}
   ls.set('eng_games',games);
+  try{
+    const pend2=ls.get('eng_pending',[]).some(j=>j.table==='eng_rewards'&&j.rows.some(r=>r.key==='settings'));
+    const sr=pend2?null:await api('/eng_rewards?select=*&key=eq.settings');
+    SET=normSet(sr&&sr[0]?sr[0].value:ls.get('eng_settings',null));
+  }catch(e){SET=normSet(ls.get('eng_settings',null))}
+  ls.set('eng_settings',SET);applySet();
   // pending rows not yet on server: merge locally
   for(const j of ls.get('eng_pending',[])){
     if(j.table==='eng_sessions')j.rows.forEach(r=>{if(!sessions.find(s=>s.day===r.day&&s.kind===r.kind))sessions.unshift(r)});
@@ -748,6 +754,7 @@ function render(keep){
   else if(view==='review')reviewView();
   else if(view==='drill')drillView();
   else if(view==='report')paint(reportHTML());
+  else if(view==='settings')paint(settingsHTML());
   else if(view==='games')paint(gamesHTML());
   else if(view==='gdone')paint(gdoneHTML());
   else if(view==='sudoku')sudokuView();
@@ -778,17 +785,17 @@ function homeHTML(){
   }
   const ri=reviewInfo();
   let revCard;
-  if(ri.available){
+  if(ri.available&&SET.revFirst){
     const lk='<div class="sub" style="color:#b45309;font-weight:700">🔒 先に復習テストをやりましょう</div><button class="btn" disabled onclick="startDaily()">';
     if(!dd&&!prog)todayCard=todayCard.replace('<button class="btn" onclick="startDaily()">',lk);
     if(!vs&&!vprog)vocCard=vocCard.replace('<button class="btn" onclick="startVocab()">',lk.replace('startDaily','startVocab'));
   }
   if(!mistakes.length)revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">間違えた単語がたまると、ここに復習テストが出ます。</div></div>`;
-  else if(ri.available)revCard=`<div class="card warn"><div class="h">🔁 2日に一度の復習テスト <span class="tag" style="background:#fee2e2;color:#991b1b">必ず先に!</span></div><div class="sub">日本語を見て英単語・熟語をタイプします(最大${CFG.MAX_REVIEW}問)。</div><button class="btn green" onclick="startReview('scheduled')">復習テストを始める</button></div>`;
+  else if(ri.available)revCard=`<div class="card warn"><div class="h">🔁 ${revEveryLabel()}の復習テスト ${SET.revFirst?'<span class="tag" style="background:#fee2e2;color:#991b1b">必ず先に!</span>':''}</div><div class="sub">日本語を見て英単語・熟語をタイプします(最大${CFG.MAX_REVIEW}問)。</div><button class="btn green" onclick="startReview('scheduled')">復習テストを始める</button></div>`;
   else if(ri.doneToday)revCard=`<div class="card ok"><div class="h">🔁 復習テスト 今日は完了!</div><div class="sub">次回は ${md(ri.next)} ごろ</div></div>`;
   else if(ri.act.length===0)revCard=`<div class="card ok"><div class="h">🎉 間違えた単語はすべて覚えました!</div></div>`;
   else revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">次の復習テストは ${md(ri.next)}</div></div>`;
-  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${progressHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
+  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <button class="ghost" onclick="openSettings()" aria-label="設定">⚙️ 設定</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${progressHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
 }
 
 function calendarHTML(){
@@ -835,7 +842,7 @@ function wordsHTML(){
   if(!mistakes.length)return `<div class="card"><div class="h">📝 よく間違える単語</div><div class="sub">まだありません。間違えた単語が自動でここにたまります。</div></div>`;
   const list=showAll?act:act.slice(0,10);
   const rows=list.map(m=>`<div class="wrow"><div class="wja">${esc(m.meaning_ja)} ${m.kind==='idiom'?'<span class="tag idiom">熟語</span>':''}<div class="wen" onclick="toggleReveal('${esc(m.word).replace(/'/g,"\\'")}')">${reveal[m.word]?esc(m.word)+' '+spk(m.word):'<span style="color:#94a3b8;font-weight:400;font-size:13px">タップして答えを見る</span>'}</div>${reveal[m.word]?moreHTML(m.word):''}</div><span class="badge">間違い${m.wrong_count}回</span><span style="font-size:12px;color:#f59e0b;white-space:nowrap">${m.streak?'⭐'.repeat(Math.min(m.streak,CFG.MASTER))+'あと'+Math.max(0,CFG.MASTER-m.streak)+'回':''}</span></div>`).join('');
-  return `<div class="card"><div class="h">📝 よく間違える単語(${act.length}個)</div><div class="sub">多く間違えた順。「間違い◯回」はこれまでに間違えた回数、⭐は復習テストで連続正解した回数です。⭐が3つで「覚えた」に卒業!</div>${rows}${act.length>10?`<button class="ghost" style="margin-top:8px" onclick="showAll=!showAll;render(true)">${showAll?'閉じる':'すべて見る('+act.length+'個)'}</button>`:''}${act.length?`<div style="margin-top:8px"><button class="btn sm" onclick="startReview('top')">苦手10問チェック</button><button class="btn sm sec" onclick="startReview('random')">ランダム20問</button><button class="btn sm sec" onclick="startDrill(activeWords().sort((a,b)=>b.wrong_count-a.wrong_count).slice(0,5))">⌨️ タイプ練習5語</button></div>`:''}${mastered?`<div class="sub">🏅 覚えた単語 ${mastered}個</div>`:''}</div>`;
+  return `<div class="card"><div class="h">📝 よく間違える単語(${act.length}個)</div><div class="sub">多く間違えた順。「間違い◯回」はこれまでに間違えた回数、⭐は復習テストで連続正解した回数です。⭐が${CFG.MASTER}つで「覚えた」に卒業!</div>${rows}${act.length>10?`<button class="ghost" style="margin-top:8px" onclick="showAll=!showAll;render(true)">${showAll?'閉じる':'すべて見る('+act.length+'個)'}</button>`:''}${act.length?`<div style="margin-top:8px"><button class="btn sm" onclick="startReview('top')">苦手10問チェック</button><button class="btn sm sec" onclick="startReview('random')">ランダム20問</button><button class="btn sm sec" onclick="startDrill(activeWords().sort((a,b)=>b.wrong_count-a.wrong_count).slice(0,5))">⌨️ タイプ練習5語</button></div>`:''}${mastered?`<div class="sub">🏅 覚えた単語 ${mastered}個</div>`:''}</div>`;
 }
 function selDay(k){calSel=calSel===k?null:k;render(true)}
 function calMove(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}calSel=null;render(true)}
@@ -843,7 +850,7 @@ function toggleReveal(w){reveal[w]=!reveal[w];render(true)}
 
 /* ---------- daily ---------- */
 function reviewBlocked(key){
-  if(!reviewInfo().available||ls.get(key,null))return false;
+  if(!SET.revFirst||!reviewInfo().available||ls.get(key,null))return false;
   toast('先に「復習テスト」をやりましょう!');return true;
 }
 function startDaily(){
@@ -947,7 +954,7 @@ function resultHTML(){
 
 
 /* ---------- vocab practice ---------- */
-const VQ_TOTAL=30,VQ_PASSAGE=10;
+let VQ_TOTAL=30;const VQ_PASSAGE=10;
 const vKey=()=>'eng_vprog_'+today();
 function vocabPassageId(){const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');return dd?dd.passage_id:nextPassageId()}
 const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -1294,8 +1301,56 @@ document.addEventListener('visibilitychange',()=>{
 })();
 
 
+/* ---------- settings (保護者用・暗証番号つき) ---------- */
+const SET_DEF={vq:30,revEvery:2,maxRev:20,master:3,target:30,rate:0.8,rec:true,games:true,gmax:2,revFirst:true,pin:''};
+let SET={...SET_DEF},setOpen=false,setDraft=null,setMsg='';
+function normSet(v){const o={...SET_DEF,...(v&&typeof v==='object'?v:{})};return o}
+function applySet(){
+  VQ_TOTAL=SET.vq;GMAX=SET.gmax;
+  CFG.REVIEW_EVERY=SET.revEvery;CFG.MAX_REVIEW=SET.maxRev;CFG.MIN_REVIEW=Math.min(8,SET.maxRev);
+  CFG.MASTER=SET.master;CFG.TARGET_MIN=SET.target;
+}
+const revEveryLabel=()=>CFG.REVIEW_EVERY===1?'毎日':CFG.REVIEW_EVERY+'日に一度';
+function openSettings(){setDraft={...SET};setMsg='';setOpen=!SET.pin;view='settings';render()}
+function setUnlock(){const v=(document.getElementById('pinin')||{}).value||'';if(v===SET.pin){setOpen=true;setMsg='';}else{setMsg='暗証番号がちがいます'}render(true)}
+function setPick(k,v){setDraft[k]=v;render(true)}
+function setSave(){
+  const p1=(document.getElementById('pinnew')||{}).value||'';
+  if(p1){if(!/^\d{4}$/.test(p1)){setMsg='暗証番号は数字4けたで入れてください';render(true);return}setDraft.pin=p1}
+  SET=normSet(setDraft);applySet();
+  SH.rate=SET.rate;ls.set('eng_rate',SH.rate);
+  ls.set('eng_settings',SET);save('eng_rewards',[{key:'settings',value:SET,updated_at:new Date().toISOString()}],'key');
+  toast('⚙️ 設定を保存しました');setOpen=false;view='home';render();
+}
+function setReset(){setDraft={...SET_DEF,pin:SET.pin};render(true)}
+function settingsHTML(){
+  const back=`<button class="ghost" onclick="view='home';render()">← もどる</button>`;
+  if(!setOpen)return `<h1><span>⚙️ 設定</span><span>${back}</span></h1><div class="card" style="max-width:420px"><div class="h">🔒 保護者用の暗証番号</div><div class="sub">設定を変えるには、暗証番号(数字4けた)を入れてください。</div><input id="pinin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:26px;letter-spacing:10px;width:160px;padding:8px;margin-top:8px;border:2px solid #cbd5e1;border-radius:10px" onkeydown="if(event.key==='Enter')setUnlock()"><div class="sub" style="color:#dc2626">${setMsg}</div><button class="btn" onclick="setUnlock()">ひらく</button></div>`;
+  const d=setDraft;
+  const chips=(k,vals,fmt)=>`<div class="shchips">${vals.map(v=>`<button class="shchip ${d[k]===v?'on':''}" onclick="setPick('${k}',${JSON.stringify(v)})">${fmt?fmt(v):v}</button>`).join('')}</div>`;
+  const onoff=k=>chips(k,[true,false],v=>v?'オン':'オフ');
+  const row=(t,sub,body)=>`<div style="padding:12px 0;border-bottom:1px solid #e2e8f0"><div style="font-weight:700;font-size:16px">${t}</div>${sub?`<div class="sub">${sub}</div>`:''}${body}</div>`;
+  return `<h1><span>⚙️ 設定</span><span>${back}</span></h1>
+  <div class="card"><div class="h">📝 英単語練習</div>
+  ${row('1日の問題数','',chips('vq',[20,25,30,40],v=>v+'問'))}</div>
+  <div class="card"><div class="h">🔁 復習テスト</div>
+  ${row('復習テストの間隔','',chips('revEvery',[1,2,3],v=>v===1?'毎日':v+'日に1回'))}
+  ${row('最大の問題数','',chips('maxRev',[10,15,20,30],v=>v+'問'))}
+  ${row('「覚えた」にする連続正解の回数','この回数つづけて正解すると、よく間違える単語のリストから卒業します。',chips('master',[2,3,4,5],v=>v+'回'))}
+  ${row('復習テストを先にやらせる','オンのときは、復習テストが終わるまで読解と単語練習を始められません。',onoff('revFirst'))}</div>
+  <div class="card"><div class="h">📖 読解・音読</div>
+  ${row('1日の目標時間','読解の画面に「目安」として表示されます。',chips('target',[15,20,30,45],v=>v+'分'))}
+  ${row('音読の速さ(最初の速さ)','音読プレーヤーでもその場で変えられます。',chips('rate',[0.5,0.6,0.7,0.8,0.9,1.0],v=>'×'+v))}
+  ${row('音読の自動録音','オンのときは「▶ 再生」で録音が始まり、注意書きが表示されます。',onoff('rec'))}</div>
+  <div class="card"><div class="h">🎮 ごほうびゲーム</div>
+  ${row('ごほうびゲーム','',onoff('games'))}
+  ${row('1日に遊べる回数','',chips('gmax',[1,2,3],v=>v+'回'))}</div>
+  <div class="card"><div class="h">🔒 保護者用の暗証番号</div><div class="sub">${SET.pin?'暗証番号は設定ずみです。変えるときだけ、新しい番号(数字4けた)を入れてください。':'まだ設定されていません。お子さんが設定を変えられないように、数字4けたを決めてください。'}</div><input id="pinnew" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" style="font-size:22px;letter-spacing:8px;width:150px;padding:8px;margin-top:8px;border:2px solid #cbd5e1;border-radius:10px"><div class="sub" style="color:#dc2626">${setMsg}</div></div>
+  <button class="btn green" onclick="setSave()">💾 保存する</button><button class="btn sec" onclick="setReset()">はじめの設定にもどす</button><button class="btn sec" onclick="view='home';render()">保存しないでもどる</button>`;
+}
+
 /* ---------- reward games: sudoku / picross / crossword ---------- */
-const GMAX=2;
+let GMAX=2;
 const GNAME={sudoku:'数独',picross:'ピクロス',cross:'クロスワード'},GICON={sudoku:'🔢',picross:'🖼️',cross:'🔤'};
 let games={hist:[]},gtimer=null,lastGame=null;
 function normGames(v){const g=Object.assign({hist:[]},v||{});if(!Array.isArray(g.hist))g.hist=[];return g}
@@ -1312,6 +1367,7 @@ function startTimer(g,st){
   gtimer=setInterval(()=>{if(document.hidden)return;st.secs++;const e=document.getElementById('gt');if(e)e.textContent='⏱ '+fmtT(st.secs);if(st.secs%5===0)gpSet(g,st)},1000);
 }
 function gameCardHTML(){
+  if(!SET.games)return '';
   const left=GMAX-gTodayN();
   if(!studyDone()){
     const t=today(),a=sessions.some(s=>s.day===t&&s.kind==='daily'),b=sessions.some(s=>s.day===t&&s.kind==='vocab');
@@ -1366,7 +1422,7 @@ function gHelp(g){
 }
 function closeGHelp(){const e=document.getElementById('ghelp');if(e)e.remove()}
 function gStart(g){
-  if(!studyDone())return;
+  if(!SET.games||!studyDone())return;
   let p=gpGet(g);
   if(!p){if(GMAX-gTodayN()<=0||!gTurn(g))return;
     const lv=gPlays(g);
@@ -1756,5 +1812,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v33</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v34</div></body>
 </html>
