@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v32';
+const VER='v33';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -311,7 +311,7 @@ function speak(t){
     ss.cancel?setTimeout(go,60):go();
   }catch(e){toast('この端末では音声が使えません')}
 }
-function stopSpeak(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}}
+function stopSpeak(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}recStop()}
 const SCN=[],SCNURL={};
 function sceneSVG(sc){
   SCN.push(sc);
@@ -432,14 +432,15 @@ function shSay(){
     setTimeout(()=>{if(tok===SH.tok&&SH.on&&!ss.speaking&&!ss.pending)toast('音が出ない場合は、音量と消音スイッチを確認してください')},1800);
   },80);
 }
-function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;shSay()}
+function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;recStart();shSay()}
 function shStop(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}shUI()}
 function shGo(d){if(!SH.s.length)SH.s=shSents();SH.i=Math.max(0,Math.min(SH.s.length-1,SH.i+d));if(SH.on)shSay();else shUI()}
 function shFirst(){if(!SH.s.length)SH.s=shSents();SH.i=0;if(SH.on)shSay();else shUI()}
 function shRate(v){SH.rate=Math.max(0.3,Math.min(1.5,+v));ls.set('eng_rate',SH.rate);shUI();if(SH.on)shSay()}
 function shTog(k){SH[k]=!SH[k];ls.set('eng_'+k,SH[k]);shUI()}
 function shUI(){
-  const g=id=>document.getElementById(id);if(!g('shp'))return;
+  if(!SH.on)recStop();
+  const g=id=>document.getElementById(id);recUI();if(!g('shp'))return;
   const n=SH.s.length||shSents().length;
   g('shgo').className='btn '+(SH.on?'':'green');g('shgo').disabled=SH.on;g('shgo').style.opacity=SH.on?.5:1;
   g('shpos').textContent=(Math.min(SH.i,n-1)+1)+' / '+n;
@@ -456,8 +457,83 @@ function shHTML(){
   <div><div style="display:flex;align-items:center;gap:10px"><span style="font-size:14px">🎧 速さ</span><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:52px;text-align:center;font-size:18px"></b><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate+0.05)">＋</button></div>
   <div class="shchips">${chips}</div>
   <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div></div>
-  <div id="shtxt" style="grid-column:1/-1;font-size:19px;line-height:1.6;font-weight:600"></div></div></div>`;
+  <div id="shtxt" style="grid-column:1/-1;font-size:19px;line-height:1.6;font-weight:600"></div>
+  <div style="grid-column:1/-1;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6">🎙 <b>「▶ 再生」を押すと、音読している声が自動で録音されます。</b><br>「⏹ 停止」を押すか、最後の文まで終わると録音が止まって保存されます。録音はあとで「🎙 これまでの録音」から聞けます。</div>
+  <div id="recst" style="grid-column:1/-1;display:none;font-weight:700;color:#dc2626">● 録音中…</div>
+  <div style="grid-column:1/-1"><button class="btn ghost-b" style="margin:0;width:auto" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></div></div>`;
 }
+/* ---------- auto recording (eng-audio bucket) ---------- */
+const REC={mr:null,chunks:[],t0:0,stream:null,mime:''};
+const STO=CFG.SB.replace('/rest/v1','/storage/v1');
+function recMime(){const c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'];try{for(const m of c)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}return ''}
+async function recStart(){
+  if(REC.mr&&REC.mr.state==='recording')return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('この端末では録音できません');return}
+  try{
+    REC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(!SH.on){REC.stream.getTracks().forEach(t=>t.stop());return}
+    REC.mime=recMime();REC.chunks=[];REC.t0=Date.now();
+    const o={audioBitsPerSecond:24000};if(REC.mime)o.mimeType=REC.mime;REC.mr=new MediaRecorder(REC.stream,o);
+    REC.mr.ondataavailable=e=>{if(e.data&&e.data.size)REC.chunks.push(e.data)};
+    REC.mr.onstop=recSave;REC.mr.start(1000);recUI();
+  }catch(e){toast('マイクが使えないため録音できません(設定でマイクを許可してください)')}
+}
+function recStop(){if(REC.mr&&REC.mr.state==='recording'){try{REC.mr.stop()}catch(e){}}}
+function recUI(){const el=document.getElementById('recst');if(el)el.style.display=(REC.mr&&REC.mr.state==='recording')?'block':'none'}
+async function recSave(){
+  const secs=Math.round((Date.now()-REC.t0)/1000);
+  try{REC.stream&&REC.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  const type=(REC.mr&&REC.mr.mimeType)||REC.mime||'audio/webm';REC.mr=null;recUI();
+  if(secs<3||!REC.chunks.length)return;
+  const blob=new Blob(REC.chunks,{type:type.split(';')[0]});REC.chunks=[];
+  const pr=ls.get(progKey(),null),pid=pr?pr.passageId:0;
+  const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0');
+  const ext=/mp4|aac|m4a/.test(type)?'m4a':/ogg/.test(type)?'ogg':'webm';
+  const path=`${today()}/${hm}_p${pid}_${secs}s.${ext}`;
+  try{
+    const r=await fetch(`${STO}/object/eng-audio/${path}`,{method:'POST',headers:{apikey:CFG.KEY,Authorization:'Bearer '+CFG.KEY,'Content-Type':blob.type,'x-upsert':'false'},body:blob});
+    if(!r.ok)throw new Error(r.status);
+    toast('🎙 録音を保存しました');
+    if(document.getElementById('reclist')&&document.getElementById('reclist').innerHTML)recList();
+  }catch(e){toast('録音の保存に失敗しました')}
+}
+async function recList(){
+  const box=document.getElementById('reclist');if(!box)return;box.textContent='読み込み中…';
+  try{
+    const h={apikey:CFG.KEY,Authorization:'Bearer '+CFG.KEY,'Content-Type':'application/json'};
+    const dr=await fetch(`${STO}/object/list/eng-audio`,{method:'POST',headers:h,body:JSON.stringify({prefix:'',limit:100,sortBy:{column:'name',order:'desc'}})});
+    const days=(await dr.json()).filter(x=>!x.id).map(x=>x.name).slice(0,14);
+    let files=[];
+    for(const day of days){
+      const fr=await fetch(`${STO}/object/list/eng-audio`,{method:'POST',headers:h,body:JSON.stringify({prefix:day+'/',limit:100,sortBy:{column:'name',order:'desc'}})});
+      (await fr.json()).filter(x=>x.id).forEach(x=>files.push(day+'/'+x.name));
+      if(files.length>=20)break;
+    }
+    files=files.slice(0,20);
+    if(!files.length){box.textContent='まだ録音はありません';return}
+    const sr=await fetch(`${STO}/object/sign/eng-audio`,{method:'POST',headers:h,body:JSON.stringify({expiresIn:3600,paths:files})});
+    const signed=await sr.json();
+    box.innerHTML=signed.map((x,i)=>{const f=files[i],m=f.match(/^(\d{4})-(\d\d)-(\d\d)\/(\d\d)(\d\d)\d\d_p(\d+)_(\d+)s/);
+      const lab=m?`${+m[2]}/${+m[3]} ${m[4]}:${m[5]}・文章${m[6]}・${m[7]}秒`:f;
+      return x.signedURL?`<div style="margin:6px 0"><div style="font-size:14px;color:#475569">${lab}</div><audio controls preload="none" style="width:100%" src="${CFG.SB.replace('/rest/v1','/storage/v1')}${x.signedURL}"></audio></div>`:''}).join('');
+  }catch(e){box.textContent='録音一覧を読み込めませんでした'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&SH.on)shStop()});
+async function recCleanup(){
+  if(ls.get('eng_rec_clean','')===today())return;ls.set('eng_rec_clean',today());
+  try{
+    const h={apikey:CFG.KEY,Authorization:'Bearer '+CFG.KEY,'Content-Type':'application/json'};
+    const lim=ymd(new Date(Date.now()-31*864e5));
+    const days=(await (await fetch(`${STO}/object/list/eng-audio`,{method:'POST',headers:h,body:JSON.stringify({prefix:'',limit:1000,sortBy:{column:'name',order:'asc'}})})).json()).filter(x=>!x.id).map(x=>x.name).filter(d=>d<lim);
+    const seen={},del=[];
+    for(const d of days){
+      const fs=(await (await fetch(`${STO}/object/list/eng-audio`,{method:'POST',headers:h,body:JSON.stringify({prefix:d+'/',limit:1000,sortBy:{column:'name',order:'asc'}})})).json()).filter(x=>x.id);
+      for(const f of fs){const m=d.slice(0,7);if(!seen[m]){seen[m]=1;continue}del.push(d+'/'+f.name)}
+    }
+    if(del.length)await fetch(`${STO}/object/eng-audio`,{method:'DELETE',headers:h,body:JSON.stringify({prefixes:del})});
+  }catch(e){}
+}
+setTimeout(recCleanup,5000);
 function speakPassage(){const pr=ls.get(progKey(),null);if(!pr)return;speak(PASSAGES.find(x=>x.id===pr.passageId).text.replace(/\n+/g,' '))}
 
 
@@ -1680,5 +1756,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v32</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v33</div></body>
 </html>
