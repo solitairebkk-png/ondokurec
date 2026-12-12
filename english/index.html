@@ -107,7 +107,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
  .hgrid{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,6fr);gap:20px;align-items:start}
  .dgrid{display:grid;grid-template-columns:6fr 5fr;gap:20px;align-items:start}
  .dgrid .card{margin-bottom:0}
- .pscroll,.qscroll{height:calc(100vh - 92px - var(--ph,0px));overflow:auto}
+ .pscroll,.qscroll{height:calc(100vh - 92px - var(--ph,0px));min-height:280px;overflow:auto}
  .passage p{font-size:20px;line-height:1.9;margin-bottom:16px}
  .q{margin-bottom:18px}.q .qt{font-size:16px}
  input.ans{font-size:19px;padding:12px 14px}
@@ -121,7 +121,7 @@ input.ans:focus{outline:none;border-color:#2563eb}
  .bar{top:8px}.bar #tm{font-size:24px}
  .lv .t b{font-size:26px}
 }
-@media (min-width:780px) and (max-height:700px){.pscroll,.qscroll{height:calc(100vh - 80px - var(--ph,0px))}}
+@media (min-width:780px) and (max-height:700px){.pscroll,.qscroll{height:calc(100vh - 80px - var(--ph,0px));min-height:280px}}
 
 .w{cursor:pointer;border-bottom:1px dotted #d6dbe3}
 .w:hover{background:#fef9c3}
@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v35';
+const VER='v36';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -451,16 +451,19 @@ function shUI(){
 }
 function shHTML(){
   const chips=[0.5,0.6,0.7,0.8,0.9,1.0,1.2].map(r=>`<button class="shchip" data-r="${r}" onclick="shRate(${r})">${r}</button>`).join('');
-  return `<div class="card" id="shp"><div class="shg"><div>
-  <div style="display:flex;gap:10px"><button id="shgo" class="btn green" style="flex:3;margin:0;font-size:24px;padding:14px 8px" onclick="shPlay()">▶ 再生</button><button class="btn" style="flex:2;margin:0;font-size:24px;padding:14px 8px;background:#ef4444;color:#fff" onclick="shStop()">⏹ 停止</button></div>
-  <div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;white-space:nowrap" onclick="shGo(-1)">⏮ 前の文</button><b id="shpos" style="min-width:60px;text-align:center">1 / 1</b><button class="btn ghost-b" style="margin:0;width:auto;white-space:nowrap" onclick="shGo(1)">次の文 ⏭</button><button class="btn ghost-b" style="margin:0;width:auto" onclick="shFirst()" title="最初から">↺</button></div></div>
-  <div><div style="display:flex;align-items:center;gap:10px"><span style="font-size:14px">🎧 速さ</span><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:52px;text-align:center;font-size:18px"></b><button class="shchip" style="padding:6px 14px" onclick="shRate(SH.rate+0.05)">＋</button></div>
+  const sm='margin:0;width:auto;white-space:nowrap;padding:9px 12px;font-size:15px';
+  return `<div class="card" id="shp" style="padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+  <button id="shgo" class="btn green" style="margin:0;width:auto;font-size:20px;padding:9px 22px" onclick="shPlay()">▶ 再生</button>
+  <button class="btn" style="margin:0;width:auto;font-size:20px;padding:9px 22px;background:#ef4444;color:#fff" onclick="shStop()">⏹ 停止</button>
+  <button class="btn ghost-b" style="${sm}" onclick="shGo(-1)">⏮</button><b id="shpos" style="min-width:56px;text-align:center">1 / 1</b><button class="btn ghost-b" style="${sm}" onclick="shGo(1)">⏭</button><button class="btn ghost-b" style="${sm}" onclick="shFirst()" title="最初から">↺</button>
+  <span style="display:flex;align-items:center;gap:6px;margin-left:auto"><span style="font-size:13px">🎧 速さ</span><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:48px;text-align:center;font-size:17px"></b><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate+0.05)">＋</button></span></div>
+  <div id="shtxt" style="font-size:17px;line-height:1.5;font-weight:600;margin-top:6px"></div>
+  <div id="recst" style="display:none;font-weight:700;color:#dc2626;margin-top:4px">● 録音中…</div>
+  <details style="margin-top:6px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">⚙ 速さのボタン・設定・録音</summary>
   <div class="shchips">${chips}</div>
-  <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div></div>
-  <div id="shtxt" style="grid-column:1/-1;font-size:19px;line-height:1.6;font-weight:600"></div>
-  ${SET.rec?`<div style="grid-column:1/-1;background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6">🎙 <b>「▶ 再生」を押すと、音読している声が自動で録音されます。</b><br>「⏹ 停止」を押すか、最後の文まで終わると録音が止まって保存されます。録音はあとで「🎙 これまでの録音」から聞けます。</div>`:''}
-  <div id="recst" style="grid-column:1/-1;display:none;font-weight:700;color:#dc2626">● 録音中…</div>
-  <div style="grid-column:1/-1"><button class="btn ghost-b" style="margin:0;width:auto" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></div></div>`;
+  <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div>
+  ${SET.rec?`<div style="margin-top:8px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.5">🎙 <b>「▶ 再生」で自動録音</b>(「⏹ 停止」か最後の文で保存)</div>`:''}
+  <div style="margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;padding:6px 12px;font-size:14px" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></details></div>`;
 }
 /* ---------- auto recording (eng-audio bucket) ---------- */
 const REC={mr:null,chunks:[],t0:0,stream:null,mime:''};
@@ -1819,5 +1822,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v35</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v36</div></body>
 </html>
