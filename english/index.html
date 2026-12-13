@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v37';
+const VER='v38';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -295,7 +295,7 @@ function loadVoices(){try{_voices=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
 let SH={s:[],i:0,on:false,tok:0,rate:+(ls.get('eng_rate',0.8)),gap:!!ls.get('eng_gap',false),rep:!!ls.get('eng_rep',false)};
 function speak(t){
-  SH.on=false;SH.tok++;try{shUI()}catch(e){}
+  SH.on=false;SH.paused=false;SH.tok++;try{shUI()}catch(e){}
   try{
     const ss=window.speechSynthesis;
     if(ss.speaking||ss.pending)ss.cancel();
@@ -311,7 +311,7 @@ function speak(t){
     ss.cancel?setTimeout(go,60):go();
   }catch(e){toast('この端末では音声が使えません')}
 }
-function stopSpeak(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}recStop()}
+function stopSpeak(){SH.on=false;SH.paused=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}recStop()}
 const SCN=[],SCNURL={};
 function sceneSVG(sc){
   SCN.push(sc);
@@ -432,17 +432,34 @@ function shSay(){
     setTimeout(()=>{if(tok===SH.tok&&SH.on&&!ss.speaking&&!ss.pending)toast('音が出ない場合は、音量と消音スイッチを確認してください')},1800);
   },80);
 }
-function shPlay(){if(SH.on)return;SH.s=shSents();if(!SH.s.length)return;if(SH.i>=SH.s.length)SH.i=0;SH.on=true;if(SET.rec)recStart();shSay()}
-function shStop(){SH.on=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}shUI()}
+SH.paused=false;SH.back=ls.get('eng_shback','s');
+function shPlay(){
+  if(SH.on)return;
+  if(!SH.s.length)SH.s=shSents();if(!SH.s.length)return;
+  clearTimeout(SH.pt);
+  if(SH.paused){SH.paused=false;SH.i=Math.max(0,SH.i-(SH.back==='1'?1:0))}
+  else if(SH.i>=SH.s.length)SH.i=0;
+  SH.on=true;if(SET.rec)recStart();shSay();
+}
+function shPause(){
+  if(!SH.on)return;
+  SH.on=false;SH.paused=true;SH.tok++;try{speechSynthesis.cancel()}catch(e){}
+  clearTimeout(SH.pt);SH.pt=setTimeout(()=>{if(SH.paused){SH.paused=false;shUI()}},300000);
+  shUI();
+}
+function shGoBtn(){if(SH.on)shPause();else shPlay()}
+function shBack(){SH.back=SH.back==='1'?'s':'1';ls.set('eng_shback',SH.back);shUI()}
+function shStop(){clearTimeout(SH.pt);SH.on=false;SH.paused=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}if(SH.s.length)SH.i=0;shUI()}
 function shGo(d){if(!SH.s.length)SH.s=shSents();SH.i=Math.max(0,Math.min(SH.s.length-1,SH.i+d));if(SH.on)shSay();else shUI()}
 function shFirst(){if(!SH.s.length)SH.s=shSents();SH.i=0;if(SH.on)shSay();else shUI()}
 function shRate(v){SH.rate=Math.max(0.3,Math.min(1.5,+v));ls.set('eng_rate',SH.rate);shUI();if(SH.on)shSay()}
 function shTog(k){SH[k]=!SH[k];ls.set('eng_'+k,SH[k]);shUI()}
 function shUI(){
-  if(!SH.on)recStop();
+  if(!SH.on&&!SH.paused)recStop();
   const g=id=>document.getElementById(id);recUI();if(!g('shp'))return;
   const n=SH.s.length||shSents().length;
-  g('shgo').className='btn '+(SH.on?'':'green');g('shgo').disabled=SH.on;g('shgo').style.opacity=SH.on?.5:1;
+  g('shgo').className='btn '+(SH.on?'':'green');g('shgo').disabled=false;g('shgo').style.opacity=1;g('shgo').style.background=SH.on?'#f59e0b':'';g('shgo').textContent=SH.on?'⏸ 一時停止':(SH.paused?'▶ つづきから':'▶ 再生');
+  if(g('shbk'))g('shbk').textContent=SH.back==='1'?'↩ 再開は1文前から':'↩ 再開は今の文の最初から';
   g('shpos').textContent=(Math.min(SH.i,n-1)+1)+' / '+n;
   g('shtxt').textContent=SH.on||SH.i>0?(SH.s[SH.i]||''):'';
   g('shr').textContent='×'+SH.rate.toFixed(2).replace(/0$/,'');
@@ -453,7 +470,7 @@ function shHTML(){
   const chips=[0.5,0.6,0.7,0.8,0.9,1.0,1.2].map(r=>`<button class="shchip" data-r="${r}" onclick="shRate(${r})">${r}</button>`).join('');
   const sm='margin:0;width:auto;white-space:nowrap;padding:9px 12px;font-size:15px';
   return `<div class="card" id="shp" style="padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-  <button id="shgo" class="btn green" style="margin:0;width:auto;font-size:20px;padding:9px 22px" onclick="shPlay()">▶ 再生</button>
+  <button id="shgo" class="btn green" style="margin:0;width:auto;font-size:20px;padding:9px 22px" onclick="shGoBtn()">▶ 再生</button>
   <button class="btn" style="margin:0;width:auto;font-size:20px;padding:9px 22px;background:#ef4444;color:#fff" onclick="shStop()">⏹ 停止</button>
   <button class="btn ghost-b" style="${sm}" onclick="shGo(-1)">⏮</button><b id="shpos" style="min-width:56px;text-align:center">1 / 1</b><button class="btn ghost-b" style="${sm}" onclick="shGo(1)">⏭</button><button class="btn ghost-b" style="${sm}" onclick="shFirst()" title="最初から">↺</button>
   <span style="display:flex;align-items:center;gap:6px;margin-left:auto"><span style="font-size:13px">🎧 速さ</span><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:48px;text-align:center;font-size:17px"></b><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate+0.05)">＋</button></span></div>
@@ -461,7 +478,7 @@ function shHTML(){
   <div id="recst" style="display:none;font-weight:700;color:#dc2626;margin-top:4px">● 録音中…</div>
   <details style="margin-top:6px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">⚙ 速さのボタン・設定・録音</summary>
   <div class="shchips">${chips}</div>
-  <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button></div>
+  <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button><button id="shbk" class="shchip on" onclick="shBack()">↩ 再開は今の文の最初から</button></div>
   ${SET.rec?`<div style="margin-top:8px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.5">🎙 <b>「▶ 再生」で自動録音</b>(「⏹ 停止」か最後の文で保存)</div>`:''}
   <div style="margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;padding:6px 12px;font-size:14px" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></details></div>`;
 }
@@ -2219,5 +2236,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v37</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v38</div></body>
 </html>
