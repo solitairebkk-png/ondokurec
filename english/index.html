@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v38';
+const VER='v39';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -424,6 +424,7 @@ function shSay(){
       setTimeout(()=>{
         if(tok!==SH.tok||!SH.on)return;
         if(!SH.rep)SH.i++;
+        if(SH.rr){shRInit();if(SH.i>SH.rb||SH.i<SH.ra)SH.i=SH.ra}
         if(SH.i>=SH.s.length){SH.on=false;SH.i=0;shUI();return}
         shSay();
       },wait);
@@ -439,6 +440,7 @@ function shPlay(){
   clearTimeout(SH.pt);
   if(SH.paused){SH.paused=false;SH.i=Math.max(0,SH.i-(SH.back==='1'?1:0))}
   else if(SH.i>=SH.s.length)SH.i=0;
+  if(SH.rr){shRInit();if(SH.i<SH.ra||SH.i>SH.rb)SH.i=SH.ra}
   SH.on=true;if(SET.rec)recStart();shSay();
 }
 function shPause(){
@@ -447,6 +449,17 @@ function shPause(){
   clearTimeout(SH.pt);SH.pt=setTimeout(()=>{if(SH.paused){SH.paused=false;shUI()}},300000);
   shUI();
 }
+SH.ra=0;SH.rb=-1;SH.rr=false;
+function shRInit(){if(!SH.s.length)SH.s=shSents();const n=SH.s.length;if(!n)return;if(SH.rb<0||SH.rb>=n){SH.rb=n-1;if(SH.ra>SH.rb)SH.ra=0}}
+function shRng(w,d){shRInit();const n=SH.s.length;if(!n)return;
+  if(w==='a'){SH.ra=Math.max(0,Math.min(n-1,SH.ra+d));if(SH.ra>SH.rb)SH.rb=SH.ra}
+  else{SH.rb=Math.max(0,Math.min(n-1,SH.rb+d));if(SH.rb<SH.ra)SH.ra=SH.rb}
+  shUI()}
+function shRset(w){shRInit();const n=SH.s.length;if(!n)return;const i=Math.min(SH.i,n-1);
+  if(w==='a'){SH.ra=i;if(SH.rb<i)SH.rb=i}else{SH.rb=i;if(SH.ra>i)SH.ra=i}shUI()}
+function shRR(){shRInit();SH.rr=!SH.rr;
+  if(SH.rr&&(SH.i<SH.ra||SH.i>SH.rb)){SH.i=SH.ra;if(SH.on)shSay()}
+  shUI()}
 function shGoBtn(){if(SH.on)shPause();else shPlay()}
 function shBack(){SH.back=SH.back==='1'?'s':'1';ls.set('eng_shback',SH.back);shUI()}
 function shStop(){clearTimeout(SH.pt);SH.on=false;SH.paused=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}if(SH.s.length)SH.i=0;shUI()}
@@ -464,6 +477,7 @@ function shUI(){
   g('shtxt').textContent=SH.on||SH.i>0?(SH.s[SH.i]||''):'';
   g('shr').textContent='×'+SH.rate.toFixed(2).replace(/0$/,'');
   document.querySelectorAll('.shchip').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.r-SH.rate)<0.001));
+  shRInit();if(g('sha')){g('sha').textContent=SH.ra+1;g('shb').textContent=Math.max(SH.rb,0)+1;g('shrr').classList.toggle('on',SH.rr);g('shrr').textContent=SH.rr?'🔁 範囲くり返し ON':'🔁 範囲くり返し OFF';g('shrbox').style.opacity=SH.rr?1:.55}
   g('shgap').classList.toggle('on',SH.gap);g('shrep').classList.toggle('on',SH.rep);
 }
 function shHTML(){
@@ -474,11 +488,17 @@ function shHTML(){
   <button class="btn" style="margin:0;width:auto;font-size:20px;padding:9px 22px;background:#ef4444;color:#fff" onclick="shStop()">⏹ 停止</button>
   <button class="btn ghost-b" style="${sm}" onclick="shGo(-1)">⏮</button><b id="shpos" style="min-width:56px;text-align:center">1 / 1</b><button class="btn ghost-b" style="${sm}" onclick="shGo(1)">⏭</button><button class="btn ghost-b" style="${sm}" onclick="shFirst()" title="最初から">↺</button>
   <span style="display:flex;align-items:center;gap:6px;margin-left:auto"><span style="font-size:13px">🎧 速さ</span><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate-0.05)">−</button><b id="shr" style="min-width:48px;text-align:center;font-size:17px"></b><button class="shchip" style="padding:4px 12px" onclick="shRate(SH.rate+0.05)">＋</button></span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><button id="shrr" class="shchip" style="padding:5px 12px" onclick="shRR()">🔁 範囲くり返し OFF</button>
+  <span id="shrbox" style="display:flex;align-items:center;gap:4px;font-size:14px">
+  <b>🅰</b><button class="shchip" style="padding:3px 10px" onclick="shRng('a',-1)">−</button><b id="sha" style="min-width:22px;text-align:center;font-size:16px">1</b><button class="shchip" style="padding:3px 10px" onclick="shRng('a',1)">＋</button>
+  <span style="margin:0 2px">〜</span>
+  <b>🅱</b><button class="shchip" style="padding:3px 10px" onclick="shRng('b',-1)">−</button><b id="shb" style="min-width:22px;text-align:center;font-size:16px">1</b><button class="shchip" style="padding:3px 10px" onclick="shRng('b',1)">＋</button></span></div>
   <div id="shtxt" style="font-size:17px;line-height:1.5;font-weight:600;margin-top:6px"></div>
   <div id="recst" style="display:none;font-weight:700;color:#dc2626;margin-top:4px">● 録音中…</div>
   <details style="margin-top:6px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">⚙ 速さのボタン・設定・録音</summary>
   <div class="shchips">${chips}</div>
   <div class="shchips"><button id="shgap" class="shchip" onclick="shTog('gap')">⏸ 文のあいだに間をあける</button><button id="shrep" class="shchip" onclick="shTog('rep')">🔁 1文をくり返す</button><button id="shbk" class="shchip on" onclick="shBack()">↩ 再開は今の文の最初から</button></div>
+  <div class="shchips"><button class="shchip" onclick="shRset('a')">🅰 今の文をスタートにする</button><button class="shchip" onclick="shRset('b')">🅱 今の文をゴールにする</button></div>
   ${SET.rec?`<div style="margin-top:8px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.5">🎙 <b>「▶ 再生」で自動録音</b>(「⏹ 停止」か最後の文で保存)</div>`:''}
   <div style="margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;padding:6px 12px;font-size:14px" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></details></div>`;
 }
@@ -2236,5 +2256,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v38</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v39</div></body>
 </html>
