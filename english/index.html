@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v36';
+const VER='v37';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -465,6 +465,394 @@ function shHTML(){
   ${SET.rec?`<div style="margin-top:8px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.5">🎙 <b>「▶ 再生」で自動録音</b>(「⏹ 停止」か最後の文で保存)</div>`:''}
   <div style="margin-top:8px"><button class="btn ghost-b" style="margin:0;width:auto;padding:6px 12px;font-size:14px" onclick="recList()">🎙 これまでの録音</button><div id="reclist" style="margin-top:8px"></div></div></details></div>`;
 }
+const KJ_RAW=`
+異|ことなる・ちがう|異常:いじょう;異なる:ことなる|この数字は、ほかの数字と異なる。
+遺|のこす|遺産:いさん;遺言:ゆいごん|おじいさんの遺言を家族で読んだ。
+域|くぎられた土地|地域:ちいき;区域:くいき|この地域では、毎年お祭りが開かれる。
+宇|そら|宇宙:うちゅう;宇宙船:うちゅうせん|宇宙飛行士になるのが、ぼくの夢だ。
+映|うつる・うつす|映画:えいが;映す:うつす|運動会の様子をスクリーンに映す。
+延|のびる・のばす|延期:えんき;延びる:のびる|雨のため、遠足は来週に延期された。
+沿|そう|沿線:えんせん;沿う:そう|川に沿って、ゆっくり歩いた。
+我|わたし・わが|我々:われわれ;自我:じが|我々はチームで力を合わせた。
+灰|はい|灰色:はいいろ;火山灰:かざんばい|空が灰色の雲でおおわれている。
+拡|ひろげる|拡大:かくだい;拡張:かくちょう|写真を拡大して、細かい所を見た。
+革|あらためる・かわ|革命:かくめい;改革:かいかく|新しい考えが、社会を変える改革につながった。
+閣|高い建物・大臣|内閣:ないかく;天守閣:てんしゅかく|総理大臣と大臣たちが集まって内閣をつくる。
+割|わる|割合:わりあい;分割:ぶんかつ;割る:わる|ケーキを四つに割る。
+株|かぶ|株式:かぶしき;切り株:きりかぶ|会社の株式を持っている人を株主という。
+干|ほす|干潮:かんちょう;干す:ほす|洗たく物をベランダに干す。
+巻|まく|巻き物:まきもの;上巻:じょうかん;巻く:まく|ポスターを丸めて巻く。
+看|みる|看病:かんびょう;看板:かんばん|入院した友だちを看病した。
+簡|かんたん|簡単:かんたん;簡潔:かんけつ|この問題の答えは簡単だ。
+危|あぶない|危険:きけん;危ない:あぶない|道路にとび出すのは危ない。
+机|つくえ|机:つくえ;勉強机:べんきょうづくえ|勉強机の上をかたづける。
+揮|ふるう|指揮:しき;発揮:はっき|音楽会で、先生が指揮をした。
+貴|たっとい|貴重:きちょう;貴い:とうとい|貴重な体験をさせてもらった。
+疑|うたがう|疑問:ぎもん;疑う:うたがう|その話を疑う理由はない。
+吸|すう|吸収:きゅうしゅう;呼吸:こきゅう;吸う:すう|深く息を吸う。
+供|そなえる・とも|子供:こども;提供:ていきょう;供える:そなえる|お墓に花を供える。
+胸|むね|胸:むね;度胸:どきょう|うれしくて胸がどきどきした。
+郷|ふるさと|故郷:こきょう;郷土:きょうど|夏休みに故郷へ帰る。
+勤|つとめる|勤務:きんむ;出勤:しゅっきん;勤める:つとめる|父は会社に勤める。
+筋|すじ|筋肉:きんにく;筋道:すじみち|毎日運動をして筋肉をきたえる。
+系|つながり|太陽系:たいようけい;系統:けいとう|太陽系には八つの惑星がある。
+敬|うやまう|尊敬:そんけい;敬語:けいご;敬う:うやまう|先生に敬語で話す。
+警|いましめる|警察:けいさつ;警告:けいこく|警察官が町を見回っている。
+劇|げき|劇場:げきじょう;演劇:えんげき|学芸会で劇をやる。
+激|はげしい|激しい:はげしい;感激:かんげき|雨が激しく降ってきた。
+穴|あな|穴:あな;落とし穴:おとしあな|地面に穴をほる。
+券|きっぷ|乗車券:じょうしゃけん;入場券:にゅうじょうけん|電車の乗車券を買う。
+絹|きぬ|絹:きぬ;絹糸:きぬいと|絹の布はとてもなめらかだ。
+権|けんり|権利:けんり;人権:じんけん|すべての子どもには学ぶ権利がある。
+憲|おきて|憲法:けんぽう;憲章:けんしょう|日本の憲法は国のきまりの土台だ。
+源|みなもと|資源:しげん;源:みなもと|川の源は山の中にある。
+厳|きびしい|厳しい:きびしい;厳重:げんじゅう|先生は、時間に厳しい。
+己|おのれ・じぶん|自己:じこ;利己的:りこてき|自己しょうかいをする。
+呼|よぶ|呼ぶ:よぶ;呼吸:こきゅう|友だちの名前を大きな声で呼ぶ。
+誤|あやまる|誤解:ごかい;誤り:あやまり;誤る:あやまる|答えを誤る。
+后|きさき|皇后:こうごう;皇太后:こうたいごう|皇后さまが式典に出席された。
+孝|親を大切にする|孝行:こうこう;親孝行:おやこうこう|親孝行をしたいと思う。
+皇|てんのう|天皇:てんのう;皇室:こうしつ|天皇は日本の象徴である。
+紅|べに・あか|紅茶:こうちゃ;紅葉:こうよう|紅茶にミルクを入れる。
+降|おりる・ふる|降る:ふる;降水:こうすい;降りる:おりる|雨が降る。
+鋼|はがね|鋼鉄:こうてつ;鋼:はがね|鋼鉄でできた橋をわたる。
+刻|きざむ|時刻:じこく;刻む:きざむ|時計の針が時を刻む。
+穀|こくもつ|穀物:こくもつ;五穀:ごこく|米やむぎなどの穀物を育てる。
+骨|ほね|骨:ほね;骨折:こっせつ|転んで骨折してしまった。
+困|こまる|困る:こまる;困難:こんなん|宿題が多くて困る。
+砂|すな|砂:すな;砂糖:さとう|砂場で山をつくった。
+座|すわる|座る:すわる;座席:ざせき|いすに座る。
+済|すむ|経済:けいざい;済む:すむ|宿題が済む。
+裁|さばく・たつ|裁判:さいばん;洋裁:ようさい|裁判所で、正しい判決が出された。
+策|はかりごと|対策:たいさく;政策:せいさく|地震に備えて対策を考える。
+冊|ほん|一冊:いっさつ;冊子:さっし|図書館で本を三冊借りた。
+蚕|かいこ|蚕:かいこ;養蚕:ようさん|蚕は、まゆを作る。
+至|いたる|至る:いたる;夏至:げし|山の頂上に至る。
+私|わたし|私:わたし;私立:しりつ|私は毎朝六時に起きる。
+姿|すがた|姿:すがた;姿勢:しせい|鏡にうつった自分の姿を見る。
+視|みる|視力:しりょく;視線:しせん|視力を検査する。
+詞|ことば|名詞:めいし;歌詞:かし|この歌の歌詞はとてもすてきだ。
+誌|しるす|雑誌:ざっし;日誌:にっし|毎月、雑誌を買っている。
+磁|じしゃく|磁石:じしゃく;磁気:じき|磁石は、鉄を引きつける。
+射|いる・うつ|発射:はっしゃ;射る:いる|矢を的に向けて射る。
+捨|すてる|捨てる:すてる;四捨五入:ししゃごにゅう|ごみを捨てる。
+尺|ものさし|尺度:しゃくど;尺:しゃく|尺度を使って長さを測る。
+若|わかい|若い:わかい;若者:わかもの|若い先生が教室に入ってきた。
+樹|き|樹木:じゅもく;街路樹:がいろじゅ|公園の樹木が色づいてきた。
+収|おさめる|収入:しゅうにゅう;収める:おさめる|畑で野菜を収穫して収める。
+宗|おしえ|宗教:しゅうきょう;宗派:しゅうは|宗教について調べた。
+就|つく|就職:しゅうしょく;就く:つく|兄は来年、就職する。
+衆|おおぜい|公衆:こうしゅう;民衆:みんしゅう|公衆電話の使い方を教わった。
+従|したがう|従う:したがう;服従:ふくじゅう|先生の言うことに従う。
+縦|たて|縦:たて;縦横:じゅうおう|紙を縦に二つにおる。
+縮|ちぢむ|縮む:ちぢむ;短縮:たんしゅく|セーターが洗って縮む。
+熟|じゅくする|熟語:じゅくご;熟す:じゅくす|四字熟語の意味を調べる。
+純|まじりけがない|純粋:じゅんすい;単純:たんじゅん|この水は、とても純粋だ。
+処|ところ|処理:しょり;処分:しょぶん|ごみを処理する。
+署|やくしょ|警察署:けいさつしょ;消防署:しょうぼうしょ|消防署を見学した。
+諸|もろもろ|諸国:しょこく;諸君:しょくん|諸国の文化を学ぶ。
+除|のぞく|除く:のぞく;掃除:そうじ|教室の掃除をする。
+承|うける|承知:しょうち;承る:うけたまわる|お願いの件、承知しました。
+将|これから|将来:しょうらい;大将:たいしょう|将来はお医者さんになりたい。
+傷|きず|傷:きず;負傷:ふしょう|ひざにできた傷にばんそうこうをはる。
+障|さわる|故障:こしょう;障子:しょうじ|時計が故障して動かない。
+蒸|むす|蒸気:じょうき;蒸す:むす|おまんじゅうを蒸す。
+針|はり|針:はり;方針:ほうしん|時計の短い針は、時間を示す。
+仁|おもいやり|仁愛:じんあい;仁義:じんぎ|仁愛の心で人にせっする。
+垂|たれる|垂れる:たれる;垂直:すいちょく|ひもを垂らして、高さを測る。
+推|おす|推理:すいり;推進:すいしん;推す:おす|名探偵が、事件の犯人を推理する。
+寸|すん|寸法:すんぽう;一寸:いっすん|洋服の寸法をはかる。
+盛|さかん|盛ん:さかん;盛大:せいだい|この町は商業が盛んだ。
+聖|ひじり|神聖:しんせい;聖火:せいか|聖火リレーが始まった。
+誠|まこと|誠実:せいじつ;誠:まこと|誠実な人は信用される。
+宣|のべる|宣言:せんげん;宣伝:せんでん|選手が、全力を出すと宣言した。
+専|もっぱら|専門:せんもん;専用:せんよう|ぼくの専門は、昆虫の研究だ。
+泉|いずみ|泉:いずみ;温泉:おんせん|山の中に、きれいな泉がわいている。
+洗|あらう|洗う:あらう;洗濯:せんたく|手を洗う。
+染|そめる|染める:そめる;感染:かんせん|布を青色に染める。
+善|よい|善い:よい;親善:しんぜん|善いことをして、ほめられた。
+奏|かなでる|演奏:えんそう;奏でる:かなでる|ピアノを演奏する。
+窓|まど|窓:まど;窓口:まどぐち|窓を開けて、空気を入れかえる。
+創|はじめる|創作:そうさく;創造:そうぞう|創造力をはたらかせて作品をつくる。
+装|よそおう|服装:ふくそう;装置:そうち|冬の服装で出かける。
+層|かさなり|地層:ちそう;高層:こうそう|地層には、昔の生き物のあとが残る。
+操|あやつる|体操:たいそう;操る:あやつる|体操の時間にマットを使った。
+蔵|くら|冷蔵庫:れいぞうこ;蔵:くら|冷蔵庫に牛乳が入っている。
+臓|ないぞう|心臓:しんぞう;内臓:ないぞう|心臓の音を聞く。
+存|ある|存在:そんざい;保存:ほぞん|ここに存在するのは、ぼくだけだ。
+尊|たっとい|尊敬:そんけい;尊い:とうとい|先生を尊敬している。
+宅|いえ|住宅:じゅうたく;宅配:たくはい|荷物を宅配便で送った。
+担|かつぐ・になう|担任:たんにん;担ぐ:かつぐ|学級の担任の先生はやさしい。
+探|さがす|探す:さがす;探検:たんけん|なくした消しゴムを探す。
+誕|うまれる|誕生:たんじょう;誕生日:たんじょうび|妹の誕生日を祝う。
+段|だん|階段:かいだん;段落:だんらく|階段を上ると、屋上に出る。
+暖|あたたかい|暖かい:あたたかい;暖房:だんぼう|ストーブで部屋を暖かくする。
+値|ね・あたい|値段:ねだん;価値:かち|この本の値段は五百円だ。
+宙|そら|宇宙:うちゅう;宙返り:ちゅうがえり|鉄棒で、宙返りの練習をした。
+忠|まごころ|忠実:ちゅうじつ;忠告:ちゅうこく|友だちに忠告されて気がついた。
+著|あらわす|著者:ちょしゃ;著しい:いちじるしい|この本の著者は、有名な作家だ。
+庁|やくしょ|県庁:けんちょう;官庁:かんちょう|県庁で、働く人の話を聞いた。
+頂|いただく|頂上:ちょうじょう;頂く:いただく|山の頂上からの景色はすばらしい。
+潮|しお|潮:しお;満潮:まんちょう|海の潮の満ち引きを調べる。
+賃|ちんぎん|運賃:うんちん;賃金:ちんぎん|電車の運賃を調べた。
+痛|いたい|痛い:いたい;頭痛:ずつう|おなかが痛い。
+展|のばす|展覧会:てんらんかい;発展:はってん|美術館で展覧会が開かれている。
+討|うつ・ぎろんする|討論:とうろん;検討:けんとう|クラスで話し合って、討論をした。
+党|なかま|政党:せいとう;党首:とうしゅ|各政党が、選挙で主張を発表する。
+糖|さとう|砂糖:さとう;糖分:とうぶん|コーヒーに砂糖を入れる。
+届|とどける|届ける:とどける;届け出:とどけで|友だちに手紙を届ける。
+難|むずかしい|難しい:むずかしい;困難:こんなん|この問題は難しい。
+乳|ちち|牛乳:ぎゅうにゅう;乳:ちち|毎朝、牛乳を飲む。
+認|みとめる|認める:みとめる;確認:かくにん|正しい答えかどうかを確認する。
+納|おさめる|納める:おさめる;納得:なっとく|会費を納める。
+脳|のう|頭脳:ずのう;脳:のう|人間の脳は、体全体に命令を出している。
+派|わかれ|派手:はで;立派:りっぱ|派手な服を着て出かける。
+拝|おがむ|拝む:おがむ;参拝:さんぱい|神社にお参りして、手を合わせて拝む。
+背|せ・そむく|背中:せなか;背景:はいけい|背中に大きなリュックをせおう。
+肺|はい|肺:はい;肺活量:はいかつりょう|息を吸うと、肺がふくらむ。
+俳|おどけ|俳句:はいく;俳優:はいゆう|俳句を五・七・五で作る。
+班|はん|班:はん;班長:はんちょう|同じ班の友だちと、調べ学習をした。
+晩|ばん|今晩:こんばん;晩ご飯:ばんごはん|今晩は、カレーを食べる。
+否|いな|否定:ひてい;拒否:きょひ|その意見には否定的な人もいる。
+批|ひひょうする|批判:ひはん;批評:ひひょう|映画を見て、批評を書いた。
+秘|ひめる|秘密:ひみつ;秘める:ひめる|これは、二人だけの秘密だ。
+腹|はら|腹:はら;空腹:くうふく|朝ごはんを食べなかったので、空腹だ。
+奮|ふるう|興奮:こうふん;奮う:ふるう|試合の前日は、興奮してねむれなかった。
+並|ならべる|並ぶ:ならぶ;並木:なみき|図書館の前に、みんなで並ぶ。
+陛|きざはし|陛下:へいか;天皇陛下:てんのうへいか|陛下は、被災地をおたずねになった。
+閉|とじる|閉める:しめる;閉会:へいかい|ドアを閉める。
+片|かた|片方:かたほう;片付ける:かたづける|机の上を片付ける。
+補|おぎなう|補う:おぎなう;補足:ほそく|足りない部分を補う。
+暮|くらす|暮らす:くらす;夕暮れ:ゆうぐれ|山のふもとで、のんびり暮らす。
+宝|たから|宝:たから;宝物:たからもの|宝物を、箱にしまって大切にする。
+訪|たずねる|訪ねる:たずねる;訪問:ほうもん|おじいさんの家を訪ねる。
+亡|ほろびる|亡くなる:なくなる;死亡:しぼう|飼っていた金魚が亡くなってしまった。
+忘|わすれる|忘れる:わすれる;忘年会:ぼうねんかい|宿題を忘れる。
+棒|ぼう|棒:ぼう;鉄棒:てつぼう|鉄棒で、さかあがりの練習をした。
+枚|まい|一枚:いちまい;枚数:まいすう|画用紙を一枚ください。
+幕|まく|幕:まく;字幕:じまく|映画に字幕がついている。
+密|ひそか|秘密:ひみつ;密集:みっしゅう|秘密の場所に宝物をかくした。
+盟|ちかう|同盟:どうめい;連盟:れんめい|二つの国が同盟を結んだ。
+模|かた|模型:もけい;規模:きぼ|模型の飛行機を作る。
+訳|わけ|翻訳:ほんやく;訳:わけ|英語の文を日本語に翻訳する。
+郵|ゆうびん|郵便:ゆうびん;郵送:ゆうそう|友だちに郵便で手紙を出す。
+優|やさしい|優しい:やさしい;優勝:ゆうしょう|いつも優しい姉に、助けてもらった。
+預|あずける|預ける:あずける;預金:よきん|おこづかいを銀行に預ける。
+幼|おさない|幼い:おさない;幼稚園:ようちえん|幼い弟と、手をつないで歩く。
+欲|ほしい|欲しい:ほしい;欲張り:よくばり|新しいゲームが欲しい。
+翌|つぎの|翌日:よくじつ;翌朝:よくあさ|発表会の翌日は、おやすみだった。
+乱|みだれる|乱れる:みだれる;混乱:こんらん|ねぼうして、気持ちが乱れた。
+卵|たまご|卵:たまご;産卵:さんらん|朝ごはんに卵を食べる。
+覧|みる|観覧:かんらん;展覧会:てんらんかい|学校の展覧会を見に行く。
+裏|うら|裏:うら;裏口:うらぐち|紙の裏にも、名前を書く。
+律|きまり|法律:ほうりつ;規律:きりつ|法律を守って生活する。
+臨|のぞむ|臨時:りんじ;臨む:のぞむ|臨時ニュースが流れた。
+朗|ほがらか|朗読:ろうどく;明朗:めいろう|音読の時間に、物語を朗読した。
+論|ろん|議論:ぎろん;論文:ろんぶん|クラスで議論して、意見を決めた。
+`;
+/* ================= 今日の漢字 (小6) ================= */
+const KANJI=KJ_RAW.trim().split('\n').map(l=>{const [k,m,w,s]=l.split('|');return {k,m,w:w.split(';').map(x=>{const a=x.split(':');return {w:a[0],y:a[1]}}),s}});
+const KJ_KANJI_RE=/^[一-鿿々]+/;
+let K={pos:0,days:{},st:{}};
+function normK(v){const o=Object.assign({pos:0,days:{},st:{}},v||{});if(!o.days||typeof o.days!=='object')o.days={};if(!o.st||typeof o.st!=='object')o.st={};return o}
+function saveK(){ls.set('eng_kanji',K);save('eng_rewards',[{key:'kanji',value:K,updated_at:new Date().toISOString()}],'key')}
+const kjOf=c=>KANJI.find(x=>x.k===c);
+const kjDoneToday=()=>sessions.some(s=>s.day===today()&&s.kind==='kanji');
+function kjPlan(){
+  const t=today();
+  const nw=K.days[t]||[0,1].map(i=>KANJI[(K.pos+i)%KANJI.length].k);
+  let rv=null;
+  const bad=Object.keys(K.st).filter(c=>!nw.includes(c)&&K.st[c]&&(K.st[c].r===0||K.st[c].w===0||K.st[c].o===0)&&K.st[c].last!==t).sort((a,b)=>(K.st[a].last||'')<(K.st[b].last||'')?-1:1);
+  if(K.rv&&K.rv[t])rv=K.rv[t];else if(bad.length)rv=bad[0];
+  return {nw,rv};
+}
+function kjOkuri(c){
+  const o=[];
+  (kjOf(c)||{w:[]}).w.forEach(x=>{const m=x.w.match(/^([一-鿿々]+)([ぁ-ん]+)$/);if(m&&m[1].includes(c))o.push({w:x.w,y:x.y,stem:m[1],ok:m[2]})});
+  return o;
+}
+function kjCardHTML(){
+  const t=today(),s=sessions.find(x=>x.day===t&&x.kind==='kanji'),pl=kjPlan();
+  const have=Object.keys(K.st).length,total=KANJI.length;
+  if(s)return `<div class="card ok"><div class="h">✅ 今日の漢字は完了!</div><div style="font-size:42px;font-weight:800;letter-spacing:8px">${pl.nw.join(' ')}</div><div class="sub">${s.score} / ${s.total}</div><button class="btn ghost-b" onclick="view='kreport';render()">📚 漢字の記録を見る</button></div>`;
+  return `<div class="card"><div class="h">✍️ 今日の漢字(小学6年)</div><div class="sub">今日の2字を見て、読み・書き・送りがなを練習します(約5分)。</div><div style="font-size:42px;font-weight:800;letter-spacing:8px;margin:6px 0">${pl.nw.join(' ')}</div>${pl.rv?`<div class="sub">ふくしゅう: <b>${pl.rv}</b></div>`:''}<div class="sub">これまでに ${have} / ${total} 字</div><button class="btn green" onclick="startKanji()">▶ はじめる</button>${have?`<button class="btn ghost-b" onclick="view='kreport';render()">📚 漢字の記録</button>`:''}</div>`;
+}
+/* ローマ字→ひらがな */
+const RK={};
+(function(){
+  const V='aiueo',rows={'':'あいうえお',k:'かきくけこ',s:'さしすせそ',t:'たちつてと',n:'なにぬねの',h:'はひふへほ',m:'まみむめも',r:'らりるれろ',g:'がぎぐげご',z:'ざじずぜぞ',d:'だぢづでど',b:'ばびぶべぼ',p:'ぱぴぷぺぽ'};
+  Object.keys(rows).forEach(c=>{for(let i=0;i<5;i++)RK[c+V[i]]=rows[c][i]});
+  RK.ya='や';RK.yu='ゆ';RK.yo='よ';RK.wa='わ';RK.wo='を';RK.nn='ん';
+  RK.shi='し';RK.chi='ち';RK.tsu='つ';RK.fu='ふ';RK.ji='じ';RK.si='し';RK.ti='ち';RK.tu='つ';RK.hu='ふ';RK.zi='じ';
+  RK.sha='しゃ';RK.shu='しゅ';RK.sho='しょ';RK.she='しぇ';RK.cha='ちゃ';RK.chu='ちゅ';RK.cho='ちょ';RK.che='ちぇ';RK.ja='じゃ';RK.ju='じゅ';RK.jo='じょ';RK.je='じぇ';RK.jya='じゃ';RK.jyu='じゅ';RK.jyo='じょ';
+  RK.sya='しゃ';RK.syu='しゅ';RK.syo='しょ';RK.tya='ちゃ';RK.tyu='ちゅ';RK.tyo='ちょ';RK.zya='じゃ';RK.zyu='じゅ';RK.zyo='じょ';RK.dya='ぢゃ';RK.dyu='ぢゅ';RK.dyo='ぢょ';
+  RK.fa='ふぁ';RK.fi='ふぃ';RK.fe='ふぇ';RK.fo='ふぉ';RK.xtu='っ';RK.ltu='っ';RK.xya='ゃ';RK.xyu='ゅ';RK.xyo='ょ';RK.la='ぁ';RK.li='ぃ';RK.lu='ぅ';RK.le='ぇ';RK.lo='ぉ';RK['-']='ー';
+  ['k','g','n','h','m','r','b','p'].forEach(c=>{const y={k:'き',g:'ぎ',n:'に',h:'ひ',m:'み',r:'り',b:'び',p:'ぴ'}[c];RK[c+'ya']=y+'ゃ';RK[c+'yu']=y+'ゅ';RK[c+'yo']=y+'ょ'});
+})();
+function toKana(s,final){
+  s=String(s||'');let o='',i=0;
+  while(i<s.length){
+    const c=s[i],lc=c.toLowerCase();
+    if(!/[a-z'\-]/i.test(c)){o+=c;i++;continue}
+    if(lc==="'"){i++;continue}
+    const n1=(s[i+1]||'').toLowerCase();
+    if(n1&&lc===n1&&!'aiueony'.includes(lc)&&/[a-z]/.test(lc)){o+='っ';i++;continue}
+    let m=null;for(const L of [3,2,1]){const t=s.substr(i,L).toLowerCase();if(t.length===L&&RK[t]){m=t;break}}
+    if(m){o+=RK[m];i+=m.length;continue}
+    if(lc==='n'){
+      if(i+1<s.length&&!'aiueoy'.includes(n1)){o+='ん';i++;if(n1==="'")i++;continue}
+      if(i+1>=s.length&&final){o+='ん';i++;continue}
+    }
+    o+=c;i++;
+  }
+  return o;
+}
+const kjNorm=s=>toKana(String(s||'').trim(),true).replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[\s　・]/g,'');
+function kjInp(e){
+  const el=e.target;if(e.isComposing)return;
+  const v=toKana(el.value,false);if(v!==el.value){el.value=v}
+}
+const KJ_IN='type="text" lang="ja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"';
+let kj=null;
+function startKanji(){
+  if(reviewBlocked('eng_kanji_'+today())){render();return}
+  const t=today(),pl=kjPlan();
+  if(!K.days[t]){K.days[t]=pl.nw;K.pos=(K.pos+2)%KANJI.length;if(pl.rv){K.rv=K.rv||{};K.rv[t]=pl.rv}saveK()}
+  const list=[...pl.nw];if(pl.rv)list.push(pl.rv);
+  const items=[];
+  list.forEach(c=>{items.push({t:'show',c});items.push({t:'read',c});items.push({t:'write',c})});
+  const pool=[...pl.nw,...Object.keys(K.st).filter(c=>!pl.nw.includes(c))];
+  const ok=[];const seen=new Set();
+  pl.nw.forEach(c=>{if(kjOkuri(c).length&&!seen.has(c)){ok.push(c);seen.add(c)}});
+  const others=Object.keys(K.st).filter(c=>!seen.has(c)&&kjOkuri(c).length);
+  others.sort((a,b)=>((K.st[a].o===0?0:1)-(K.st[b].o===0?0:1))||(Math.random()-.5));
+  others.forEach(c=>{if(ok.length<2){ok.push(c);seen.add(c)}});
+  ok.slice(0,2).forEach(c=>items.push({t:'okuri',c}));
+  kj={items,i:0,res:[],started_at:new Date().toISOString(),list,strokes:[],shown:false,done:false};
+  view='kanji';render();
+}
+function kjHead(it){
+  const n=kj.items.length;
+  return `<h1><span>✍️ 今日の漢字</span><span><span class="tag">${kj.i+1} / ${n}</span> <button class="ghost" onclick="kjQuit()">やめる</button></span></h1>`;
+}
+function kjQuit(){if(confirm('途中でやめますか?(記録は残りません)')){kj=null;view='home';render()}}
+function kjHL(s,c){return esc(s).split(c).join(`<b style="color:#dc2626">${c}</b>`)}
+function kanjiView(){
+  if(!kj){view='home';render();return}
+  if(kj.i>=kj.items.length){kjFinish();return}
+  const it=kj.items[kj.i],k=kjOf(it.c);
+  const FONT='font-family:"UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","Yu Mincho","Hiragino Mincho ProN",serif';
+  let body='';
+  if(it.t==='show'){
+    body=`<div class="card" style="text-align:center"><div class="sub">今日の漢字${kj.list.indexOf(it.c)>=2?'(ふくしゅう)':''}</div><div style="font-size:120px;line-height:1.1;${FONT}">${k.k}</div><div style="font-size:18px;margin:4px 0 10px">意味: <b>${esc(k.m)}</b></div>
+    <div style="text-align:left"><div class="h" style="font-size:15px">📌 使い方</div>${k.w.map(x=>`<div style="font-size:20px;margin:6px 0">${kjHL(x.w,k.k)} <span style="font-size:15px;color:#64748b">(${esc(x.y)})</span></div>`).join('')}
+    <div style="background:#f1f5f9;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:18px;line-height:1.7">例文: ${kjHL(k.s,k.k)}</div></div>
+    <button class="btn green" onclick="kjNext()">読みの問題へ ▶</button></div>`;
+  }else if(it.t==='read'){
+    if(!it.w){const ws=k.w;it.w=ws[Math.floor(Math.random()*ws.length)]}
+    body=`<div class="card" style="text-align:center"><div class="sub">この言葉の読みを、ひらがなで書こう</div><div style="font-size:54px;margin:10px 0;${FONT}">${kjHL(it.w.w,k.k)}</div>
+    <div style="font-size:14px;color:#64748b">(ローマ字で打つと、ひらがなになります)</div>
+    <input id="kin" class="ans" ${KJ_IN} oninput="kjInp(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();kjCheck()}" style="font-size:24px;text-align:center;margin-top:8px">
+    <div id="kfb" style="min-height:48px;margin-top:8px"></div><button id="kbtn" class="btn" onclick="kjCheck()">答える</button></div>`;
+  }else if(it.t==='write'){
+    if(!it.w){const ws=k.w.filter(x=>!kj.items.some(y=>y.t==='read'&&y.c===it.c&&y.w===x));it.w=(ws[0]||k.w[0])}
+    const hint=it.w.w.split(k.k).join('□');
+    body=`<div class="card" style="text-align:center"><div class="sub">□に入る漢字を、書こう</div><div style="font-size:44px;margin:6px 0;${FONT}">${esc(hint)}</div><div style="font-size:18px">読み: <b>${esc(it.w.y)}</b> ・ 意味: ${esc(k.m)}</div>
+    <div style="margin:10px auto;position:relative;width:min(86vw,320px)"><canvas id="kcv" width="320" height="320" style="width:100%;aspect-ratio:1;touch-action:none;border:2px solid #94a3b8;border-radius:12px;background-color:#fff;background-image:linear-gradient(#cbd5e1,#cbd5e1),linear-gradient(#cbd5e1,#cbd5e1);background-size:2px 100%,100% 2px;background-position:center;background-repeat:no-repeat"></canvas></div>
+    <div id="kwa"><div style="display:flex;gap:8px;justify-content:center"><button class="btn ghost-b" style="width:auto;margin:0" onclick="kjUndo()">↩ もどす</button><button class="btn ghost-b" style="width:auto;margin:0" onclick="kjClear()">🗑 けす</button></div><button class="btn" onclick="kjReveal()">答えを見る</button></div>
+    <div id="krv"></div></div>`;
+  }else if(it.t==='okuri'){
+    if(!it.o){const os=kjOkuri(it.c);it.o=os[Math.floor(Math.random()*os.length)]}
+    body=`<div class="card" style="text-align:center"><div class="sub">送りがなを書こう</div><div style="font-size:18px;margin:8px 0">読み: <b>${esc(it.o.y)}</b></div><div style="font-size:50px;${FONT}">${esc(it.o.stem)}<span style="display:inline-block;min-width:96px;border-bottom:4px solid #2563eb;margin-left:4px">&nbsp;</span></div>
+    <div style="font-size:14px;color:#64748b;margin-top:6px">漢字のあとに続く、ひらがな(送りがな)を入れてね</div>
+    <input id="kin" class="ans" ${KJ_IN} oninput="kjInp(event)" onkeydown="if(event.key==='Enter'){event.preventDefault();kjCheck()}" style="font-size:24px;text-align:center;margin-top:8px">
+    <div id="kfb" style="min-height:48px;margin-top:8px"></div><button id="kbtn" class="btn" onclick="kjCheck()">答える</button></div>`;
+  }
+  paint(kjHead(it)+body);
+  if(it.t==='write')kjCanvasInit();
+  const inp=document.getElementById('kin');if(inp)setTimeout(()=>inp.focus(),50);
+}
+function kjNext(){kj.i++;kanjiView()}
+function kjRes(c,t,ok){kj.res.push({c,t,ok});}
+function kjCheck(){
+  const it=kj.items[kj.i],k=kjOf(it.c),inp=document.getElementById('kin');if(!inp||it.checked)return;
+  const v=kjNorm(inp.value);if(!v){toast('答えを入れてね');return}
+  it.checked=true;
+  const ans=it.t==='read'?it.w.y:it.o.ok;
+  const ok=v===ans;kjRes(it.c,it.t,ok);
+  inp.disabled=true;
+  document.getElementById('kfb').innerHTML=ok?`<div style="font-size:22px;color:#16a34a;font-weight:800">⭕ せいかい!</div>`:`<div style="font-size:20px;color:#dc2626;font-weight:800">❌ 正しくは 「${esc(ans)}」${it.t==='okuri'?`<div style="font-size:22px;margin-top:4px">${esc(it.o.w)}</div>`:`<div style="font-size:22px;margin-top:4px">${esc(it.w.w)}(${esc(it.w.y)})</div>`}</div>`;
+  const b=document.getElementById('kbtn');b.textContent='次へ ▶';b.onclick=kjNext;b.className='btn green';
+}
+/* 手書き */
+function kjCanvasInit(){
+  const cv=document.getElementById('kcv');if(!cv)return;
+  const g=cv.getContext('2d');kj.strokes=[];kj.cur=null;
+  g.lineWidth=8;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#0f172a';
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}kj.cur=[pt(e)];kjRedraw()});
+  cv.addEventListener('pointermove',e=>{if(!kj.cur)return;e.preventDefault();kj.cur.push(pt(e));kjRedraw()});
+  const up=e=>{if(!kj.cur)return;kj.strokes.push(kj.cur);kj.cur=null;kjRedraw()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',up);
+}
+function kjRedraw(){
+  const cv=document.getElementById('kcv');if(!cv)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+  g.lineWidth=8;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#0f172a';
+  const all=kj.cur?[...kj.strokes,kj.cur]:kj.strokes;
+  all.forEach(s=>{g.beginPath();s.forEach((p,i)=>{if(i===0)g.moveTo(p[0],p[1]);else g.lineTo(p[0],p[1])});if(s.length===1)g.lineTo(s[0][0]+.1,s[0][1]+.1);g.stroke()});
+}
+function kjUndo(){kj.strokes.pop();kjRedraw()}
+function kjClear(){kj.strokes=[];kjRedraw()}
+function kjThumb(){
+  const cv=document.getElementById('kcv');if(!cv)return '';
+  const o=document.createElement('canvas');o.width=o.height=96;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,96,96);g.drawImage(cv,0,0,96,96);
+  try{return o.toDataURL('image/png')}catch(e){return ''}
+}
+function kjReveal(){
+  const it=kj.items[kj.i],k=kjOf(it.c);
+  if(!kj.strokes.length){toast('書けなかったら、答えを見て「❌ ちがった」を押そう');}
+  it.img=kjThumb();
+  document.getElementById('kwa').style.display='none';
+  const FONT='font-family:"UD Digi Kyokasho NK-R","UD デジタル 教科書体 NK-R","Yu Mincho","Hiragino Mincho ProN",serif';
+  document.getElementById('krv').innerHTML=`<div style="display:flex;gap:16px;justify-content:center;align-items:center;margin:8px 0"><div><div class="sub">あなたの字</div><img src="${it.img}" width="110" height="110" style="border:1px solid #cbd5e1;border-radius:8px;background:#fff"></div><div><div class="sub">正しい字</div><div style="font-size:100px;line-height:1.1;${FONT}">${k.k}</div></div></div><div class="sub">形・はね・とめ・ならびを見くらべよう</div><div style="display:flex;gap:10px"><button class="btn green" style="flex:1" onclick="kjSelf(true)">⭕ 書けた</button><button class="btn" style="flex:1;background:#ef4444" onclick="kjSelf(false)">❌ ちがった</button></div>`;
+}
+function kjSelf(ok){
+  const it=kj.items[kj.i];kjRes(it.c,'write',ok);kj.imgs=kj.imgs||{};kj.imgs[it.c]=it.img;kjNext();
+}
+async function kjFinish(){
+  if(kj.done)return;kj.done=true;
+  const t=today(),fin=new Date().toISOString();
+  const score=kj.res.filter(r=>r.ok).length,total=kj.res.length;
+  kj.list.forEach(c=>{
+    const st=K.st[c]||{};
+    const rr=kj.res.filter(r=>r.c===c);
+    ['read','write','okuri'].forEach(tp=>{const x=rr.find(r=>r.t===tp);if(x)st[{read:'r',write:'w',okuri:'o'}[tp]]=x.ok?1:0});
+    st.last=t;st.n=(st.n||0)+1;if(kj.imgs&&kj.imgs[c])st.img=kj.imgs[c];K.st[c]=st;
+  });
+  // 送りがなだけ出た復習用の漢字も更新
+  kj.res.filter(r=>r.t==='okuri'&&!kj.list.includes(r.c)).forEach(r=>{const st=K.st[r.c]||{};st.o=r.ok?1:0;st.last=st.last||t;K.st[r.c]=st});
+  const sess={day:t,kind:'kanji',passage_id:null,started_at:kj.started_at,finished_at:fin,score,total,detail:{kanji:kj.list,items:kj.res}};
+  setSession(sess);
+  lastResult={kanji:true,sess};
+  view='kdone';render();
+  if(score===total)confetti();
+  await save('eng_sessions',[sess],'day,kind');
+  saveK();
+}
+function kdoneHTML(){
+  const s=lastResult&&lastResult.sess;if(!s)return '<div class="card">記録がありません</div>';
+  const TN={read:'読み',write:'書き',okuri:'送りがな'};
+  const rows=s.detail.items.map(r=>`<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eef2f7"><span style="font-size:28px;width:40px;text-align:center">${r.c}</span><span style="flex:1">${TN[r.t]}</span><b>${r.ok?'⭕':'❌'}</b></div>`).join('');
+  const all=s.score===s.total;
+  return `<h1><span>✍️ 今日の漢字 おわり!</span></h1><div class="card ok"><div class="big">${s.score} / ${s.total}</div><div class="sub">${all?'ぜんぶ せいかい! すばらしい!':'まちがえた所は、あとでもう一度出てきます。'}</div>${rows}<button class="btn green" onclick="view='home';render()">ホームへ</button><button class="btn ghost-b" onclick="view='kreport';render()">📚 漢字の記録を見る</button></div>`;
+}
+function kreportHTML(){
+  const ks=Object.keys(K.st).map(c=>({c,...K.st[c]})).sort((a,b)=>(b.last||'')<(a.last||'')?-1:1);
+  const mk=v=>v===1?'⭕':v===0?'❌':'－';
+  const rows=ks.map(x=>{const k=kjOf(x.c);return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f7"><span style="font-size:36px;width:48px;text-align:center">${x.c}</span><div style="flex:1;font-size:14px"><div>${k?esc(k.w[0].w)+'('+esc(k.w[0].y)+')':''}</div><div style="color:#64748b">読み${mk(x.r)} 書き${mk(x.w)} 送り${mk(x.o)} ・ ${x.last?md(x.last):''}</div></div>${x.img?`<img src="${x.img}" width="56" height="56" style="border:1px solid #cbd5e1;border-radius:6px;background:#fff">`:''}</div>`}).join('');
+  return `<h1><span>📚 漢字の記録</span><button class="ghost" onclick="view='home';render()">← もどる</button></h1><div class="card"><div class="sub">${ks.length} / ${KANJI.length} 字 に取り組みました。右の画像は、最後に書いた字です。</div>${rows||'<div class="sub">まだ記録がありません。</div>'}</div>`;
+}
+
 /* ---------- auto recording (eng-audio bucket) ---------- */
 const REC={mr:null,chunks:[],t0:0,stream:null,mime:''};
 const STO=CFG.SB.replace('/rest/v1','/storage/v1');
@@ -675,6 +1063,12 @@ async function load(){
     SET=normSet(sr&&sr[0]?sr[0].value:ls.get('eng_settings',null));
   }catch(e){SET=normSet(ls.get('eng_settings',null))}
   ls.set('eng_settings',SET);applySet();
+  try{
+    const pk=ls.get('eng_pending',[]).some(j=>j.table==='eng_rewards'&&j.rows.some(r=>r.key==='kanji'));
+    const kr=pk?null:await api('/eng_rewards?select=*&key=eq.kanji');
+    K=normK(kr&&kr[0]?kr[0].value:ls.get('eng_kanji',null));
+  }catch(e){K=normK(ls.get('eng_kanji',null))}
+  ls.set('eng_kanji',K);
   // pending rows not yet on server: merge locally
   for(const j of ls.get('eng_pending',[])){
     if(j.table==='eng_sessions')j.rows.forEach(r=>{if(!sessions.find(s=>s.day===r.day&&s.kind===r.kind))sessions.unshift(r)});
@@ -762,6 +1156,9 @@ function render(keep){
   else if(view==='settings')paint(settingsHTML());
   else if(view==='games')paint(gamesHTML());
   else if(view==='gdone')paint(gdoneHTML());
+  else if(view==='kanji')kanjiView();
+  else if(view==='kdone')paint(kdoneHTML());
+  else if(view==='kreport')paint(kreportHTML());
   else if(view==='sudoku')sudokuView();
   else if(view==='picross')picrossView();
   else if(view==='cross')crossView();
@@ -800,7 +1197,7 @@ function homeHTML(){
   else if(ri.doneToday)revCard=`<div class="card ok"><div class="h">🔁 復習テスト 今日は完了!</div><div class="sub">次回は ${md(ri.next)} ごろ</div></div>`;
   else if(ri.act.length===0)revCard=`<div class="card ok"><div class="h">🎉 間違えた単語はすべて覚えました!</div></div>`;
   else revCard=`<div class="card"><div class="h">🔁 復習テスト</div><div class="sub">次の復習テストは ${md(ri.next)}</div></div>`;
-  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <button class="ghost" onclick="openSettings()" aria-label="設定">⚙️ 設定</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${progressHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
+  return `<h1><span>Yuta's English</span><span><button class="ghost" onclick="refreshData(true)" aria-label="更新">↻</button> <button class="ghost" onclick="view='report';render()">📊 レポート</button> <button class="ghost" onclick="openSettings()" aria-label="設定">⚙️ 設定</button> <span class="tag" style="white-space:nowrap">🔥 ${streak()}日連続</span></span></h1><div class="hgrid"><div>${levelHTML()}${progressHTML()}${ri.available?revCard:''}${todayCard}${vocCard}${kjCardHTML()}${ri.available?'':revCard}${gameCardHTML()}${recentHTML()}</div><div>${calendarHTML()}${wordsHTML()}</div></div>`;
 }
 
 function calendarHTML(){
@@ -816,7 +1213,7 @@ function calendarHTML(){
     const vv=sessions.some(s=>s.day===key&&s.kind==='vocab');
     let st='';
     if(ds){const r=ds.score/ds.total;st=r===1?'<span class="st gold">👑</span>':`<span class="st ${r>=0.75?'gold':r>=0.5?'silver':'bronze'}">★</span>`}
-    cells+=`<div class="cell ${dd?'done':''} ${key===t?'today':''} ${key===calSel?'sel':''}" onclick="selDay('${key}')">${rr?'<span class="rv">🔁</span>':''}${vv?'<span class="rv" style="left:3px;right:auto">📝</span>':''}${st}<span>${d}</span></div>`;
+    cells+=`<div class="cell ${dd?'done':''} ${key===t?'today':''} ${key===calSel?'sel':''}" onclick="selDay('${key}')">${rr?'<span class="rv">🔁</span>':''}${vv?'<span class="rv" style="left:3px;right:auto">📝</span>':''}${sessions.some(s=>s.day===key&&s.kind==='kanji')?'<span class="rv" style="left:3px;right:auto;top:12px">✍️</span>':''}${st}<span>${d}</span></div>`;
   }
   let detail='';
   if(calSel){
@@ -833,7 +1230,7 @@ function recItems(s){
   return `<details style="margin-top:4px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">単語を見る(${bad?'❌'+bad+'個':'全問正解'})</summary>${its.slice().sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)).map(x=>`<div class="wrow" style="padding:4px 0"><div class="wja">${x.ok?'⭕':'❌'} <b>${esc(x.w)}</b> ${spk(x.w)}${x.ja?`<div class="wen">${esc(x.ja)}</div>`:''}</div></div>`).join('')}</details>`;
 }
 function recRow(s){
-  const label=s.kind==='daily'?`📖 読解 No.${s.passage_id}`:s.kind==='vocab'?'📝 英単語練習':'🔁 復習テスト';
+  const label=s.kind==='daily'?`📖 読解 No.${s.passage_id}`:s.kind==='vocab'?'📝 英単語練習':s.kind==='kanji'?'✍️ 今日の漢字':'🔁 復習テスト';
   return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div>${recItems(s)}</div><div><b>${s.score}/${s.total}</b></div></div>`;
 }
 function recentHTML(){
@@ -1369,7 +1766,7 @@ const gPlays=g=>games.hist.filter(h=>h.g===g).length;
 const gMin=()=>Math.min(...['sudoku','picross','cross'].map(gPlays));
 const gTurn=g=>gPlays(g)===gMin();
 const gTodayN=()=>games.hist.filter(h=>h.d===today()).length;
-function studyDone(){const t=today();return sessions.some(s=>s.day===t&&s.kind==='daily')&&sessions.some(s=>s.day===t&&s.kind==='vocab')}
+function studyDone(){const t=today();return sessions.some(s=>s.day===t&&s.kind==='daily')&&sessions.some(s=>s.day===t&&s.kind==='vocab')&&sessions.some(s=>s.day===t&&s.kind==='kanji')}
 const gpGet=g=>ls.get('eng_gp_'+g,null),gpSet=(g,o)=>ls.set('eng_gp_'+g,o);
 const fmtT=s=>Math.floor(s/60)+':'+pad(s%60);
 function startTimer(g,st){
@@ -1380,8 +1777,8 @@ function gameCardHTML(){
   if(!SET.games)return '';
   const left=GMAX-gTodayN();
   if(!studyDone()){
-    const t=today(),a=sessions.some(s=>s.day===t&&s.kind==='daily'),b=sessions.some(s=>s.day===t&&s.kind==='vocab');
-    return `<div class="card"><div class="h">🎮 ごほうびゲーム 🔒</div><div class="sub">今日の勉強が終わると遊べます。</div><div class="sub">${a?'✅':'⬜'} 今日の読解 ・ ${b?'✅':'⬜'} 英単語練習</div></div>`;
+    const t=today(),a=sessions.some(s=>s.day===t&&s.kind==='daily'),b=sessions.some(s=>s.day===t&&s.kind==='vocab'),c=sessions.some(s=>s.day===t&&s.kind==='kanji');
+    return `<div class="card"><div class="h">🎮 ごほうびゲーム 🔒</div><div class="sub">今日の勉強が終わると遊べます。</div><div class="sub">${a?'✅':'⬜'} 今日の読解 ・ ${b?'✅':'⬜'} 英単語練習 ・ ${c?'✅':'⬜'} 今日の漢字</div></div>`;
   }
   const prog=['sudoku','picross','cross'].some(g=>gpGet(g));
   return `<div class="card ok"><div class="h">🎮 ごほうびゲーム</div><div class="sub">${left>0?'今日はあと '+left+' 回あそべます。':prog?'つづきの途中のゲームは遊べます。':'今日はここまで!また明日!'}</div><button class="btn green" onclick="view='games';render()">🎮 ゲームをえらぶ</button></div>`;
@@ -1822,5 +2219,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v36</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v37</div></body>
 </html>
