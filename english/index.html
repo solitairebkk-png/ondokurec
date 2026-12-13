@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v39';
+const VER='v40';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -460,6 +460,12 @@ function shRset(w){shRInit();const n=SH.s.length;if(!n)return;const i=Math.min(S
 function shRR(){shRInit();SH.rr=!SH.rr;
   if(SH.rr&&(SH.i<SH.ra||SH.i>SH.rb)){SH.i=SH.ra;if(SH.on)shSay()}
   shUI()}
+function shPick(i){shRInit();if(SH.pk==null){SH.pk=i;SH.ra=i;SH.rb=i;toast('終わりの文をタップ(1文だけなら同じ文をもう一度)')}
+  else{SH.ra=Math.min(SH.pk,i);SH.rb=Math.max(SH.pk,i);SH.pk=null;SH.rr=true;SH.i=SH.ra;if(SH.on)shSay()}
+  shUI()}
+function shList(){const e=document.getElementById('shls');if(!e)return;const n=SH.s.length;
+  if(e.dataset.n!=n){e.dataset.n=n;e.innerHTML=SH.s.map((t,i)=>`<div class="shl" data-i="${i}" onclick="shPick(${i})" style="display:flex;gap:6px;padding:4px 6px;border-radius:8px;font-size:14px;line-height:1.4;cursor:pointer"><b style="min-width:24px;color:#2563eb">${i+1}</b><span>${t.replace(/</g,'&lt;')}</span></div>`).join('')}
+  e.querySelectorAll('.shl').forEach(d=>{const i=+d.dataset.i,inr=SH.rr&&i>=SH.ra&&i<=SH.rb;d.style.background=i===SH.i&&(SH.on||SH.paused)?'#fde68a':(inr||SH.pk===i?'#dbeafe':'')})}
 function shGoBtn(){if(SH.on)shPause();else shPlay()}
 function shBack(){SH.back=SH.back==='1'?'s':'1';ls.set('eng_shback',SH.back);shUI()}
 function shStop(){clearTimeout(SH.pt);SH.on=false;SH.paused=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}if(SH.s.length)SH.i=0;shUI()}
@@ -478,6 +484,7 @@ function shUI(){
   g('shr').textContent='×'+SH.rate.toFixed(2).replace(/0$/,'');
   document.querySelectorAll('.shchip').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.r-SH.rate)<0.001));
   shRInit();if(g('sha')){g('sha').textContent=SH.ra+1;g('shb').textContent=Math.max(SH.rb,0)+1;g('shrr').classList.toggle('on',SH.rr);g('shrr').textContent=SH.rr?'🔁 範囲くり返し ON':'🔁 範囲くり返し OFF';g('shrbox').style.opacity=SH.rr?1:.55}
+  shList();
   g('shgap').classList.toggle('on',SH.gap);g('shrep').classList.toggle('on',SH.rep);
 }
 function shHTML(){
@@ -493,6 +500,7 @@ function shHTML(){
   <b>🅰</b><button class="shchip" style="padding:3px 10px" onclick="shRng('a',-1)">−</button><b id="sha" style="min-width:22px;text-align:center;font-size:16px">1</b><button class="shchip" style="padding:3px 10px" onclick="shRng('a',1)">＋</button>
   <span style="margin:0 2px">〜</span>
   <b>🅱</b><button class="shchip" style="padding:3px 10px" onclick="shRng('b',-1)">−</button><b id="shb" style="min-width:22px;text-align:center;font-size:16px">1</b><button class="shchip" style="padding:3px 10px" onclick="shRng('b',1)">＋</button></span></div>
+  <details style="margin-top:6px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">📋 文の番号一覧(タップで範囲を選ぶ)</summary><div id="shls" style="max-height:34vh;overflow:auto;margin-top:4px"></div></details>
   <div id="shtxt" style="font-size:17px;line-height:1.5;font-weight:600;margin-top:6px"></div>
   <div id="recst" style="display:none;font-weight:700;color:#dc2626;margin-top:4px">● 録音中…</div>
   <details style="margin-top:6px"><summary style="font-size:13px;color:#2563eb;cursor:pointer">⚙ 速さのボタン・設定・録音</summary>
@@ -2256,5 +2264,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v39</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v40</div></body>
 </html>
