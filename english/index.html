@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v40';
+const VER='v41';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -293,7 +293,7 @@ checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hid
 let _voices=[];
 function loadVoices(){try{_voices=speechSynthesis.getVoices()||[]}catch(e){}}
 try{loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){}
-let SH={s:[],i:0,on:false,tok:0,rate:+(ls.get('eng_rate',0.8)),gap:!!ls.get('eng_gap',false),rep:!!ls.get('eng_rep',false)};
+let SH={s:[],i:0,on:false,tok:0,rate:Math.max(0.2,Math.min(1,+(ls.get('eng_rate',0.8)))),gap:!!ls.get('eng_gap',false),rep:!!ls.get('eng_rep',false)};
 function speak(t){
   SH.on=false;SH.paused=false;SH.tok++;try{shUI()}catch(e){}
   try{
@@ -471,7 +471,7 @@ function shBack(){SH.back=SH.back==='1'?'s':'1';ls.set('eng_shback',SH.back);shU
 function shStop(){clearTimeout(SH.pt);SH.on=false;SH.paused=false;SH.tok++;try{speechSynthesis.cancel()}catch(e){}if(SH.s.length)SH.i=0;shUI()}
 function shGo(d){if(!SH.s.length)SH.s=shSents();SH.i=Math.max(0,Math.min(SH.s.length-1,SH.i+d));if(SH.on)shSay();else shUI()}
 function shFirst(){if(!SH.s.length)SH.s=shSents();SH.i=0;if(SH.on)shSay();else shUI()}
-function shRate(v){SH.rate=Math.max(0.3,Math.min(1.5,+v));ls.set('eng_rate',SH.rate);shUI();if(SH.on)shSay()}
+function shRate(v){SH.rate=Math.max(0.2,Math.min(1.0,+v));ls.set('eng_rate',SH.rate);shUI();if(SH.on)shSay()}
 function shTog(k){SH[k]=!SH[k];ls.set('eng_'+k,SH[k]);shUI()}
 function shUI(){
   if(!SH.on&&!SH.paused)recStop();
@@ -488,7 +488,7 @@ function shUI(){
   g('shgap').classList.toggle('on',SH.gap);g('shrep').classList.toggle('on',SH.rep);
 }
 function shHTML(){
-  const chips=[0.5,0.6,0.7,0.8,0.9,1.0,1.2].map(r=>`<button class="shchip" data-r="${r}" onclick="shRate(${r})">${r}</button>`).join('');
+  const chips=[0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0].map(r=>`<button class="shchip" data-r="${r}" onclick="shRate(${r})">${r}</button>`).join('');
   const sm='margin:0;width:auto;white-space:nowrap;padding:9px 12px;font-size:15px';
   return `<div class="card" id="shp" style="padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
   <button id="shgo" class="btn green" style="margin:0;width:auto;font-size:20px;padding:9px 22px" onclick="shGoBtn()">▶ 再生</button>
@@ -2264,5 +2264,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v40</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v41</div></body>
 </html>
