@@ -281,7 +281,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v41';
+const VER='v42';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1276,7 +1276,7 @@ function recItems(s){
 }
 function recRow(s){
   const label=s.kind==='daily'?`📖 読解 No.${s.passage_id}`:s.kind==='vocab'?'📝 英単語練習':s.kind==='kanji'?'✍️ 今日の漢字':'🔁 復習テスト';
-  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div>${recItems(s)}</div><div><b>${s.score}/${s.total}</b></div></div>`;
+  return `<div class="rec"><div>${label}<div class="t">${md(s.day)} ${hm(s.started_at)} → ${hm(s.finished_at)}(${mins(s.started_at,s.finished_at)}分)${s.kind==='daily'&&s.detail&&s.detail.lookups?` ・🔍${s.detail.lookups.n}回`:''}</div>${s.kind==='daily'&&s.passage_id?`<button class="btn ghost-b" style="margin:4px 0 0;width:auto;padding:5px 12px;font-size:14px" onclick="startPractice(${+s.passage_id})">📄 文章をもう一度見る・シャドーイング</button>`:''}${recItems(s)}</div><div><b>${s.score}/${s.total}</b></div></div>`;
 }
 function recentHTML(){
   const rs=sessions.slice().sort((a,b)=>a.started_at<b.started_at?1:-1).slice(0,6);
@@ -1307,10 +1307,11 @@ function startDaily(){
   if(!prog){prog={startedAt:new Date().toISOString(),passageId:nextPassageId(),answers:{}};ls.set('eng_prog_'+t,prog)}
   view='daily';render();
 }
-function startPractice(){
-  const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');if(!dd)return;
+function startPractice(pid){
+  if(!pid){const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');if(!dd)return;pid=dd.passage_id}
+  if(!PASSAGES.find(x=>x.id===pid))return;
   practice=true;
-  ls.set('eng_practice',{startedAt:new Date().toISOString(),passageId:dd.passage_id,answers:{}});
+  ls.set('eng_practice',{startedAt:new Date().toISOString(),passageId:pid,answers:{}});
   view='daily';render();
 }
 function dailyView(){
@@ -2264,5 +2265,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v41</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v42</div></body>
 </html>
