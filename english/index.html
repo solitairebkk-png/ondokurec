@@ -291,7 +291,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const INP='type="email" inputmode="email" enterkeyhint="done" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true"';
-const VER='v44';
+const VER='v45';
 async function checkUpdate(){
   try{
     const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});const t=await r.text();
@@ -1448,40 +1448,44 @@ const vKey=()=>'eng_vprog_'+today();
 function vocabPassageId(){const dd=sessions.find(s=>s.day===today()&&s.kind==='daily');return dd?dd.passage_id:nextPassageId()}
 const reEsc=w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const blankOut=(s,form)=>s.replace(new RegExp('\\b'+reEsc(form)+'\\b','gi'),'＿＿＿＿');
-const VQ_KNOWN=6;
+const VQ_KNOWN=3;
 function knownWords(){
   const ok=new Set(),act=new Set(activeWords().map(m=>m.word));
   sessions.forEach(x=>{if(x.kind==='vocab'&&x.detail&&x.detail.answers)x.detail.answers.forEach(a=>{if(a.w&&a.ok)ok.add(a.w)})});
   mistakes.forEach(m=>{if(m.mastered)ok.add(m.word)});
   return [...ok].filter(w=>!act.has(w));
 }
+/* これまでに英単語練習で出た単語 → 最後に出た日 */
+function seenWords(){
+  const m=new Map();
+  sessions.forEach(x=>{if(x.kind==='vocab'&&x.detail&&x.detail.answers)x.detail.answers.forEach(a=>{if(a.w&&(!m.has(a.w)||m.get(a.w)<x.day))m.set(a.w,x.day)})});
+  return m;
+}
 function buildVocab(pid){
-  const qs=[],used=new Set();
-  const pw=shuffle((VPW[pid]||[]).slice()).slice(0,VQ_PASSAGE);
-  for(const x of pw){
-    const e=DICT[x.w];if(!e)continue;
+  const qs=[],used=new Set(),seen=seenWords();
+  /* まだ出ていない単語が先。出た単語は、昔に出たものから */
+  const fresh=(arr,key)=>shuffle(arr.slice()).sort((x,y)=>{const a=seen.get(key(x))||'',b=seen.get(key(y))||'';return a<b?-1:a>b?1:0});
+  for(const x of fresh(VPW[pid]||[],v=>v.w)){
+    if(qs.length>=VQ_PASSAGE)break;
+    const e=DICT[x.w];if(!e||used.has(x.w))continue;
     used.add(x.w);
     qs.push({w:x.w,a:[x.w,...baseForms(x.w)],ja:e.ja,s:blankOut(x.s,x.w),full:x.s,src:'p'});
   }
-  /* 既に正解できた単語をたまに混ぜる(自信につなげる) */
-  const kn=new Set(knownWords());
-  if(kn.size){
-    const all=[];Object.keys(BANK).forEach(k=>(BANK[k]||[]).forEach(b=>{if(kn.has(b[0]))all.push(b)}));
-    let n=0;
-    for(const b of shuffle(all)){
-      if(n>=VQ_KNOWN)break;
-      const [w,ja,sent,form]=b;if(used.has(w))continue;used.add(w);n++;
-      qs.push({w,a:form?[w,form.toLowerCase()]:[w],ja,s:blankOut(sent,form||w),full:sent,src:'b',hint:!!form,known:1});
-    }
-  }
-  /* 通常の問題は、短くて取り組みやすい単語がやや多めになるように選ぶ */
-  const pool=shuffle((BANK[pid]||[]).slice()).concat(shuffle((BANK[pid+1]||BANK[1]||[]).slice())).map(b=>[b,b[0].length+Math.random()*5]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
-  for(const b of pool){
-    if(qs.length>=VQ_TOTAL)break;
-    const [w,ja,sent,form]=b;
-    if(used.has(w))continue;used.add(w);
-    qs.push({w,a:form?[w,form.toLowerCase()]:[w],ja,s:blankOut(sent,form||w),full:sent,src:'b',hint:!!form});
-  }
+  const all=[].concat(...Object.keys(BANK).map(k=>BANK[k]||[]));
+  const add=(b,known)=>{
+    const [w,ja,sent,form]=b;if(used.has(w))return false;used.add(w);
+    qs.push({w,a:form?[w,form.toLowerCase()]:[w],ja,s:blankOut(sent,form||w),full:sent,src:'b',hint:!!form,...(known?{known:1}:{})});
+    return true;
+  };
+  /* 覚えた単語は少しだけ混ぜる(最近3回に出たものは出さない) */
+  const recent=[...new Set(sessions.filter(x=>x.kind==='vocab').map(x=>x.day))].sort().slice(-3)[0]||'';
+  const kn=new Set(knownWords().filter(w=>!recent||(seen.get(w)||'')<recent));
+  let n=0;
+  for(const b of fresh(all.filter(b=>kn.has(b[0])),b=>b[0])){if(n>=VQ_KNOWN)break;if(add(b,true))n++}
+  /* 残りは、今日と次の日の単語 → ほかの日の、まだ出ていない単語 → 昔に出た単語 の順 */
+  const near=(BANK[pid]||[]).concat(BANK[pid+1]||BANK[1]||[]);
+  const pool=shuffle(near.filter(b=>!seen.has(b[0]))).concat(fresh(all,b=>b[0]));
+  for(const b of pool){if(qs.length>=VQ_TOTAL)break;add(b)}
   /* 最初はやさしめ、だんだん難しく */
   return qs.map(q=>[q,q.w.length+Math.random()*4-(q.known?3:0)]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]);
 }
@@ -2306,5 +2310,5 @@ function cwCheck(){
   catch(e){$('#app').innerHTML='<div class="card warn"><div class="h">読み込めませんでした</div><div class="sub">インターネット接続を確認してください。</div><button class="btn" onclick="location.reload()">再読み込み</button></div>'}
 })();
 </script>
-<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v44</div></body>
+<div style="position:fixed;right:6px;bottom:3px;font-size:10px;color:#94a3b8;pointer-events:none">v45</div></body>
 </html>
